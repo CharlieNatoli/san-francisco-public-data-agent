@@ -1,8 +1,8 @@
 """
 FastAPI application for the LangGraph Chat Agent with Server-Sent Events (SSE) streaming
 """
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import StreamingResponse, HTMLResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Dict, Any, Optional, AsyncGenerator
@@ -12,7 +12,8 @@ import uuid
 from datetime import datetime
 from contextlib import asynccontextmanager
 
-from chat_agent import process_question, invoke_agent, agent_app
+from invoke_agent import process_question, invoke_agent
+from langchain_core.messages.base import messages_to_dict
 
 # Lifespan context manager for startup/shutdown
 @asynccontextmanager
@@ -48,7 +49,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     """Response model for non-streaming chat"""
-    chat_events: list[Dict[str, Any]]
+    messages: list[Dict[str, Any]]
     final_answer: Optional[str]
     thread_id: str
 
@@ -82,26 +83,11 @@ async def event_stream_generator(question: str, thread_id: str) -> AsyncGenerato
             "timestamp": datetime.now().isoformat()
         }, event="connection")
         
-        # Stream chat events from the agent
-        event_count = 0
+        # Stream chat events from the agent (AI messages and tool updates only)
         async for chat_event in process_question(question, thread_id):
-            event_count += 1
-            
-            # Determine event type for SSE
-            if chat_event["type"] == "user":
-                event_type = "user_message"
-            elif chat_event["type"] == "assistant":
-                event_type = "assistant_message"
-            elif chat_event["type"] == "tool_call":
-                event_type = "tool_call"
-            elif chat_event["type"] == "tool_output":
-                event_type = "tool_output"
-            else:
-                event_type = "update"
-            
-            # Send the event
+            event_type = chat_event.get("type", "update")
+            # Forward event as-is; consumers can inspect payload
             yield format_sse({
-                "event_number": event_count,
                 **chat_event
             }, event=event_type)
             
@@ -112,7 +98,6 @@ async def event_stream_generator(question: str, thread_id: str) -> AsyncGenerato
         yield format_sse({
             "type": "complete",
             "message": "Agent processing complete",
-            "total_events": event_count,
             "timestamp": datetime.now().isoformat()
         }, event="complete")
         
@@ -176,7 +161,7 @@ async def agent_chat(request: ChatRequest):
         try:
             result = invoke_agent(request.question, thread_id)
             return ChatResponse(
-                chat_events=result.get("chat_events", []),
+                messages=messages_to_dict(result.get("messages", [])),
                 final_answer=result.get("final_answer"),
                 thread_id=thread_id
             )
