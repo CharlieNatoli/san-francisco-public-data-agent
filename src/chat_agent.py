@@ -11,17 +11,15 @@ from langgraph.checkpoint.memory import MemorySaver
 from langchain_core.runnables import RunnableConfig
 from langchain.chat_models import init_chat_model 
 from src.tools.weather import get_weather
-from src.tools.list_datasets import list_datasets
+from src.tools.search_datasets import search_datasets
 
 
 from dotenv import load_dotenv
 load_dotenv()
-# if not os.environ.get("OPENAI_API_KEY"):
-#     os.environ["OPENAI_API_KEY"] = load_dotenv()["OPENAI_API_KEY"]
 
 model = init_chat_model("openai:gpt-4o")
 
-TOOLS = [get_weather, list_datasets]
+TOOLS = [get_weather, search_datasets]
 
 
 # Constants
