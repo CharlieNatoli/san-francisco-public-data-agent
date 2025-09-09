@@ -1,21 +1,22 @@
 """
 LangGraph Chat Agent with Tool Calling and Streaming Support
 """
-from typing import TypedDict, Annotated, List, Dict, Any, Literal, Union
+from typing import TypedDict, Annotated, List, Dict, Literal
 from typing_extensions import TypedDict
-from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, ToolMessage, SystemMessage
-from langchain_core.messages.base import messages_to_dict
+from langchain_core.messages import BaseMessage, AIMessage, SystemMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 from langgraph.checkpoint.memory import MemorySaver
-from langchain_core.tools import Tool
 from langchain_core.runnables import RunnableConfig
-import json
-from datetime import datetime
 from langchain.chat_models import init_chat_model 
-from tools.weather import get_weather
+from .tools.weather import get_weather
 
+
+from dotenv import load_dotenv
+load_dotenv()
+# if not os.environ.get("OPENAI_API_KEY"):
+#     os.environ["OPENAI_API_KEY"] = load_dotenv()["OPENAI_API_KEY"]
 
 model = init_chat_model("openai:gpt-4o")
 
@@ -82,9 +83,6 @@ def tool_node(state: AgentState, config: RunnableConfig) -> Dict:
     """
     messages = state["messages"]
     
-    # Get the last message which should be an AIMessage with tool calls
-    last_message = messages[-1]
-    
     # Create ToolNode with our tools
     tools = [get_weather]
     tool_executor = ToolNode(tools)
@@ -123,21 +121,25 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     }
 
 # Conditional edge functions
-def more_tools_or_summarize(state: AgentState) -> Literal["continue", "reflect", "summarize"]:
+def more_tools_or_summarize(state: AgentState) -> Literal["tools", "agent", "summarize"]:
     """
     Determines the next step in the graph based on the current state.
     """
     messages = state["messages"]
     step_count = state.get("step_count", 0)
-    
-    # Check if we've hit max steps
+    should_continue = state.get("should_continue", False)
+
+    # Max steps guard
     if step_count >= MAX_STEPS:
         return "summarize"
 
-    if messages[-1].get("should_continue", True):
-        return "agent"
-    else:
-        return "summarize"
+    # If last AI message includes tool calls, go run tools
+    last_message = messages[-1] if messages else None
+    if isinstance(last_message, AIMessage) and getattr(last_message, "tool_calls", None):
+        return "tools"
+
+    # Otherwise, either continue reasoning or summarize
+    return "agent" if should_continue else "summarize"
 
 
 # Build the graph
@@ -162,6 +164,7 @@ def create_agent_graph():
         more_tools_or_summarize,
         {
             "tools": "tools",
+            "agent": "agent",
             "summarize": "summarize"
         }
     )

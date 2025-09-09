@@ -1,4 +1,4 @@
-from chat_agent import create_agent_graph
+from .chat_agent import create_agent_graph
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_core.messages.base import messages_to_dict
 from typing import Dict, Any
