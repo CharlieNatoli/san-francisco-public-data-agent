@@ -10,7 +10,8 @@ from langgraph.prebuilt import ToolNode
 from langgraph.checkpoint.memory import MemorySaver
 from langchain_core.runnables import RunnableConfig
 from langchain.chat_models import init_chat_model 
-from .tools.weather import get_weather
+from src.tools.weather import get_weather
+from src.tools.list_datasets import list_datasets
 
 
 from dotenv import load_dotenv
@@ -19,6 +20,8 @@ load_dotenv()
 #     os.environ["OPENAI_API_KEY"] = load_dotenv()["OPENAI_API_KEY"]
 
 model = init_chat_model("openai:gpt-4o")
+
+TOOLS = [get_weather, list_datasets]
 
 
 # Constants
@@ -33,9 +36,8 @@ class AgentState(TypedDict):
 
 # Initialize the model with tools
 def create_model_with_tools():
-    """Create the language model with bound tools""" 
-    tools = [get_weather]
-    return model.bind_tools(tools)
+    """Create the language model with bound tools"""  
+    return model.bind_tools(TOOLS)
 
 model_with_tools = create_model_with_tools()
 
@@ -84,8 +86,7 @@ def tool_node(state: AgentState, config: RunnableConfig) -> Dict:
     messages = state["messages"]
     
     # Create ToolNode with our tools
-    tools = [get_weather]
-    tool_executor = ToolNode(tools)
+    tool_executor = ToolNode(TOOLS)
     
     # Execute tools
     tool_result = tool_executor.invoke({"messages": messages}, config)
