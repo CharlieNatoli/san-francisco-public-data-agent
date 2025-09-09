@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 import json
 from typing import Any, Dict, List
 
-from src.utils.sf_open_data import list_datasets_from_api_catalog
+from src.utils.sf_datasets_list import list_datasets_from_api_catalog
 
 @tool
 def search_datasets(topic: str) -> str:

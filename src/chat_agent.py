@@ -12,6 +12,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain.chat_models import init_chat_model 
 from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
+from src.tools.dowload_dataset import download_dataset
 
 
 from dotenv import load_dotenv
@@ -19,7 +20,7 @@ load_dotenv()
 
 model = init_chat_model("openai:gpt-4o")
 
-TOOLS = [get_weather, search_datasets]
+TOOLS = [get_weather, search_datasets, download_dataset]
 
 
 # Constants
