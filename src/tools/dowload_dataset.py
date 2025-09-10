@@ -1,6 +1,9 @@
- 
+import pandas as pd
+
+
 from src.utils.sf_open_data_api import download_dataset_from_api
 from langchain.tools import tool
+from src.utils.summarize_dataset import PandasDFSummarizer
 
 @tool
 def download_dataset(dataset_id: str):
@@ -14,4 +17,12 @@ def download_dataset(dataset_id: str):
         The ID of the downloaded dataset.
     """
 
-    return download_dataset_from_api(dataset_id)
+    dataset_path = download_dataset_from_api(dataset_id)
+
+    dataset = pd.read_json(dataset_path)
+ 
+    return PandasDFSummarizer().summarize_df(dataset)
+
+
+
+

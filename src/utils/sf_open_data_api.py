@@ -35,5 +35,5 @@ def download_dataset_from_api(dataset_id: str):
     with open(outfile, "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False, indent=2)
     
-    return dataset_id
+    return outfile
  
