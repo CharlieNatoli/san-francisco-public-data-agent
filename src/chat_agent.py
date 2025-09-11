@@ -148,7 +148,7 @@ def create_agent_graph(python_sandbox=None):
     Creates and compiles the LangGraph agent.
     
     Args:
-        api_connector: Optional API connector to be passed through configuration
+        python_sandbox: Optional python sandbox to be passed through configuration
     """
     # Create the graph
     builder = StateGraph(AgentState)
