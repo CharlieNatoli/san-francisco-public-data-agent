@@ -1,47 +1,34 @@
-from .chat_agent import create_agent_graph
+ 
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_core.messages.base import messages_to_dict
-from typing import Dict, Any
-from contextlib import asynccontextmanager, contextmanager
+from typing import Dict, Any 
+from .agent_session import agent_session, agent_session_sync
 
-@contextmanager
-def agent_session_sync():
-    """
-    Synchronous context manager that handles API connector lifecycle.
-    
-    Yields:
-        Configured agent app with API connector
-    """
-    from .api.test_connector import TestAPIConnector
-    
-    connector = TestAPIConnector()
-    try:
-        connector.connect_sync()
-        
-        app = create_agent_graph(api_connector=connector)
-        yield app
-    finally:
-        connector.close_sync()
+async def stream_answer(agent_app, initial_state, config):
 
-@asynccontextmanager
-async def agent_session():
-    """
-    Async context manager that handles API connector lifecycle.
-    
-    Yields:
-        Configured agent app with API connector
-    """
-    # Import here to avoid circular imports when TestAPIConnector is created
-    from .api.test_connector import TestAPIConnector
-    
-    connector = TestAPIConnector()
-    try:
-        await connector.connect()
-        
-        app = create_agent_graph(api_connector=connector)
-        yield app
-    finally:
-        await connector.close()
+    # Stream the agent execution by watching message updates
+    async for event in agent_app.astream(initial_state, config, stream_mode="updates"):
+        for node_name, node_output in event.items():
+            if "messages" in node_output:
+                for msg in node_output["messages"]:
+                    if isinstance(msg, AIMessage):
+                        yield {
+                            "type": "ai_message",
+                            "message": messages_to_dict([msg])[0]
+                        }
+                        # Emit tool call updates if present
+                        if hasattr(msg, 'tool_calls') and msg.tool_calls:
+                            for tool_call in msg.tool_calls:
+                                yield {
+                                    "type": "tool_call",
+                                    "tool_call": tool_call
+                                }
+                    elif isinstance(msg, ToolMessage):
+                        # Treat tool outputs as status updates as well
+                        yield {
+                            "type": "tool_output",
+                            "message": messages_to_dict([msg])[0]
+                        }
 
 # Helper function to process a question
 async def process_question(question: str, thread_id: str = "default"):
@@ -71,30 +58,8 @@ async def process_question(question: str, thread_id: str = "default"):
                 "api_connector": getattr(agent_app, '_api_connector', None)
             }
         }
-        
-        # Stream the agent execution by watching message updates
-        async for event in agent_app.astream(initial_state, config, stream_mode="updates"):
-            for node_name, node_output in event.items():
-                if "messages" in node_output:
-                    for msg in node_output["messages"]:
-                        if isinstance(msg, AIMessage):
-                            yield {
-                                "type": "ai_message",
-                                "message": messages_to_dict([msg])[0]
-                            }
-                            # Emit tool call updates if present
-                            if hasattr(msg, 'tool_calls') and msg.tool_calls:
-                                for tool_call in msg.tool_calls:
-                                    yield {
-                                        "type": "tool_call",
-                                        "tool_call": tool_call
-                                    }
-                        elif isinstance(msg, ToolMessage):
-                            # Treat tool outputs as status updates as well
-                            yield {
-                                "type": "tool_output",
-                                "message": messages_to_dict([msg])[0]
-                            }
+        stream_answer(agent_app, initial_state, config)
+         
 
 # Simple invoke function for non-streaming use
 def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
