@@ -2,7 +2,7 @@
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_core.messages.base import messages_to_dict
 from typing import Dict, Any 
-from .agent_session import agent_session, agent_session_sync
+from .agent_session import  agent_session
 
 async def stream_answer(agent_app, initial_state, config):
 
@@ -55,7 +55,7 @@ async def process_question(question: str, thread_id: str = "default"):
         config = {
             "configurable": {
                 "thread_id": thread_id,
-                "api_connector": getattr(agent_app, '_api_connector', None)
+                "python_sandbox": getattr(agent_app, '_python_sandbox', None)
             }
         }
         stream_answer(agent_app, initial_state, config)
@@ -73,7 +73,7 @@ def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
     Returns:
         Complete agent state after processing
     """
-    with agent_session_sync() as agent_app:
+    with agent_session() as agent_app:
         initial_state = {
             "messages": [HumanMessage(content=question)],
             "step_count": 0,
@@ -84,7 +84,7 @@ def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
         config = {
             "configurable": {
                 "thread_id": thread_id,
-                "api_connector": getattr(agent_app, '_api_connector', None)
+                "python_sandbox": getattr(agent_app, '_python_sandbox', None)
             }
         }
         

@@ -1,42 +1,23 @@
 from .chat_agent import create_agent_graph
 
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import contextmanager
 
 @contextmanager
-def agent_session_sync():
+def agent_session():
     """
     Synchronous context manager that handles API connector lifecycle.
     
     Yields:
         Configured agent app with API connector
     """
-    from .api.test_connector import TestAPIConnector
+    from .code_execution.docker_env import JupyterPythonSandbox
     
-    connector = TestAPIConnector()
+    python_sandbox = JupyterPythonSandbox()
     try:
-        connector.connect_sync()
+        python_sandbox.start_container()
         
-        app = create_agent_graph(api_connector=connector)
+        app = create_agent_graph(python_sandbox=python_sandbox)
         yield app
     finally:
-        connector.close_sync()
-
-@asynccontextmanager
-async def agent_session():
-    """
-    Async context manager that handles API connector lifecycle.
-    
-    Yields:
-        Configured agent app with API connector
-    """
-    # Import here to avoid circular imports when TestAPIConnector is created
-    from .api.test_connector import TestAPIConnector
-    
-    connector = TestAPIConnector()
-    try:
-        await connector.connect()
-        
-        app = create_agent_graph(api_connector=connector)
-        yield app
-    finally:
-        await connector.close()
+        python_sandbox.stop_container()
+ 
