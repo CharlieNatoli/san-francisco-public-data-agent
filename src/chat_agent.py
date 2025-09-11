@@ -13,6 +13,7 @@ from langchain.chat_models import init_chat_model
 from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset
+from src.tools.new_api_tool import new_api_tool_sync
 
 
 from dotenv import load_dotenv
@@ -20,7 +21,7 @@ load_dotenv()
 
 model = init_chat_model("openai:gpt-4o")
 
-TOOLS = [get_weather, search_datasets, download_dataset]
+TOOLS = [get_weather, search_datasets, download_dataset, new_api_tool_sync]
 
 
 # Constants
@@ -141,11 +142,13 @@ def more_tools_or_summarize(state: AgentState) -> Literal["tools", "agent", "sum
     # Otherwise, either continue reasoning or summarize
     return "agent" if should_continue else "summarize"
 
-
 # Build the graph
-def create_agent_graph():
+def create_agent_graph(api_connector=None):
     """
     Creates and compiles the LangGraph agent.
+    
+    Args:
+        api_connector: Optional API connector to be passed through configuration
     """
     # Create the graph
     builder = StateGraph(AgentState)
@@ -178,5 +181,9 @@ def create_agent_graph():
     # Compile with checkpointer for memory
     memory = MemorySaver()
     app = builder.compile(checkpointer=memory)
+    
+    # Store the API connector for access in tools
+    if api_connector:
+        app._api_connector = api_connector
     
     return app
