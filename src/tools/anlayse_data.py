@@ -29,7 +29,9 @@ def analyze_data(code: str,  config: RunnableConfig = None) -> str:
     
     try: 
         # Make the API call
+        print(f"IN TOOL: Running code: {code}")
         response = python_sandbox.run_code(code)
+        print(f"IN TOOL: Response: {response}")
         return response
     except Exception as e:
         return f"Error runing python code '{code}': {str(e)}"
