@@ -3,7 +3,93 @@ import uuid
 import os
 import json
 import time
+import struct
 from typing import Dict, Any, Optional
+
+
+INTERPRETER_SCRIPT = '''
+import sys
+import json
+import traceback
+import io
+from contextlib import redirect_stdout, redirect_stderr
+
+# Import pre-installed libraries
+import numpy as np
+import pandas as pd
+import re
+import datetime 
+
+
+print("SANDBOX_READY", flush=True)
+
+# Main execution loop
+while True:
+    try:
+        # Read length of incoming code
+        length_line = sys.stdin.readline().strip()
+        if not length_line:
+            continue
+            
+        code_length = int(length_line)
+        print(f"DEBUG_INTERPRETER: Reading {code_length} bytes", file=sys.stderr, flush=True)
+        
+        # Read the exact amount of code
+        code = sys.stdin.read(code_length)
+        print(f"DEBUG_INTERPRETER: Received code: {code[:50]}...", file=sys.stderr, flush=True)
+        
+        # Capture outputs
+        stdout_capture = io.StringIO()
+        stderr_capture = io.StringIO()
+        
+        result = None
+        error = None
+        
+        try:
+            with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
+                # Try to evaluate as expression first
+                try:
+                    compiled = compile(code, '<sandbox>', 'eval')
+                    result = eval(compiled)
+                except SyntaxError:
+                    # Execute as statements if not an expression
+                    compiled = compile(code, '<sandbox>', 'exec')
+                    exec(compiled)
+                    
+                    # Try to get last line result if it looks like an expression
+                    lines = [line.strip() for line in code.strip().split('\\n') if line.strip()]
+                    if lines:
+                        last_line = lines[-1]
+                        if (not any(last_line.startswith(kw) for kw in 
+                                  ['import', 'from', 'def', 'class', 'if', 'for', 'while', 'with', 'try', 'except']) 
+                            and '=' not in last_line.split('#')[0]):
+                            try:
+                                result = eval(last_line)
+                            except:
+                                pass
+                                
+        except Exception as e:
+            error = traceback.format_exc()
+            
+        # Prepare response
+        response = {
+            "output": stdout_capture.getvalue(),
+            "error": error if error else stderr_capture.getvalue(),
+            "result": repr(result) if result is not None else None
+        }
+        
+        # Send response with markers
+        response_json = json.dumps(response)
+        print("RESULT_START", flush=True)
+        print(response_json, flush=True) 
+        print("RESULT_END", flush=True)
+        
+    except Exception as e:
+        print("RESULT_START", flush=True)
+        print(json.dumps({"output": "", "error": f"Interpreter error: {str(e)}", "result": None}), flush=True)
+        print("RESULT_END", flush=True)
+'''
+
 
 class SecurePythonSandbox:
     def __init__(self, data_folder: str = "./data"):
@@ -11,230 +97,213 @@ class SecurePythonSandbox:
         self.container_name = f"sandbox-{uuid.uuid4().hex[:8]}"
         self.data_folder = os.path.abspath(data_folder)
         self.container = None
+        self.socket = None
+        self.image_name = "python-sandbox:latest"
         
-    def start_container(self):
-        """Start the sandbox container with a persistent Python session."""
-        if self.container:
-            return
+    def _build_image_if_needed(self):
+        """Build the sandbox image if it doesn't exist."""
+        try:
+            self.client.images.get(self.image_name)
+            print(f"DEBUG: Image {self.image_name} already exists")
+        except docker.errors.ImageNotFound:
+            print(f"DEBUG: Building image {self.image_name}...")
+            # Build from Dockerfile.sandbox
+            self.client.images.build(
+                path=os.path.dirname(os.path.dirname(os.path.dirname(__file__))),  # Go to project root
+                dockerfile="Dockerfile.sandbox",
+                tag=self.image_name
+            )
+            print(f"DEBUG: Image {self.image_name} built successfully")
+        
+    def _read_docker_frame(self, timeout=5):
+        """Read a single frame from Docker's multiplexed stream."""
+        if not self.socket:
+            return None
             
-        # Create a custom Python script that will run as our persistent interpreter
-        init_script = '''
-#import sys
-#import json
-#import traceback
-#import io
-#from contextlib import redirect_stdout, redirect_stderr
-
-## Pre-import common libraries
-#import numpy as np
-#import pandas as pd
-#import re
-#import datetime
-
-print("SANDBOX_READY", flush=True)
-
-# Main execution loop
-while True:
-    try:
-        # Read the code length first
-        length_str = sys.stdin.readline().strip()
-        if not length_str:
-            continue
+        # try:
+        self.socket.settimeout(timeout)
+        
+        # Read 8-byte header: [stream_type(1), padding(3), size(4)]
+        header = b''
+        while len(header) < 8:
+            chunk = self.socket.recv(8 - len(header))
+            if not chunk:
+                print("DEBUG: Socket closed while reading header")
+                return None
+            header += chunk
             
-        code_length = int(length_str)
+        # Parse header
+        stream_type = header[0]
+        size = struct.unpack('>I', header[4:8])[0]
         
-        # Read the exact amount of code
-        code = sys.stdin.read(code_length)
+        print(f"DEBUG: Frame header - stream_type={stream_type}, size={size}")
         
-        # Capture stdout and stderr
-        stdout_capture = io.StringIO()
-        stderr_capture = io.StringIO()
-        
-        result = None
-        error = None
-        
-        with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
-            try:
-                # Try to evaluate as an expression first (to get the last value)
-                compiled = compile(code, '<input>', 'eval')
-                result = eval(compiled)
-            except:
-                # If that fails, execute as statements
-                try:
-                    compiled = compile(code, '<input>', 'exec')
-                    exec(compiled)
-                    # Try to get the last line's value if it's an expression
-                    lines = code.strip().split('\\n')
-                    if lines:
-                        last_line = lines[-1].strip()
-                        if last_line and not any(last_line.startswith(kw) for kw in 
-                            ['import ', 'from ', 'def ', 'class ', 'if ', 'for ', 'while ', 'with ', 'try:', 'except', '=']):
-                            try:
-                                result = eval(last_line)
-                            except:
-                                pass
-                except Exception as e:
-                    error = traceback.format_exc()
-        
-        # Prepare output
-        output_data = {
-            "output": stdout_capture.getvalue(),
-            "error": error if error else stderr_capture.getvalue(),
-            "result": repr(result) if result is not None else None
+        # Read the payload
+        data = b''
+        while len(data) < size:
+            chunk = self.socket.recv(min(size - len(data), 4096))
+            if not chunk:
+                print("DEBUG: Socket closed while reading payload")
+                return None
+            data += chunk
+            
+        print(f"DEBUG: Read {len(data)} bytes: {data[:100]}...")
+        return {
+            'stream_type': stream_type,  # 1=stdout, 2=stderr
+            'data': data.decode('utf-8', errors='ignore')
         }
         
-        # Send response
-        print("RESULT_START", flush=True)
-        print(json.dumps(output_data), flush=True)
-        print("RESULT_END", flush=True)
+        # except Exception as e:
+        #     print(f"DEBUG: Error reading frame: {e}")
+        #     return None
+    
+    def _write_to_container(self, data: str):
+        """Write data to container stdin."""
+        if not self.socket:
+            print("DEBUG: No socket available for writing")
+            return False
+            
+        try:
+            data_bytes = data.encode('utf-8')
+            print(f"DEBUG: Writing {len(data_bytes)} bytes to container")
+            bytes_sent = self.socket.send(data_bytes)
+            print(f"DEBUG: Sent {bytes_sent} bytes")
+            return True
+        except Exception as e:
+            print(f"DEBUG: Error writing to container: {e}")
+            return False
+    
+    def start_container(self):
+        """Start the sandbox container with persistent Python session."""
+        if self.container:
+            print("DEBUG: Container already running")
+            return
+            
+        print(f"DEBUG: Starting container {self.container_name}")
         
-    except Exception as e:
-        print("RESULT_START", flush=True)
-        print(json.dumps({"output": "", "error": str(e), "result": None}), flush=True)
-        print("RESULT_END", flush=True)
-'''
+        # Build image if needed
+        self._build_image_if_needed()
         
-        # Start the container
+        
+        # Start container
         self.container = self.client.containers.run(
-            "python:3.11-slim",
-            command="sh -c 'pip install --no-cache-dir numpy pandas > /dev/null 2>&1 && exec python3 -u'",
+            self.image_name,  
+            command = ["python3", "-u", "-c", INTERPRETER_SCRIPT],
             stdin_open=True,
             tty=False,
             detach=True,
             name=self.container_name,
             volumes={self.data_folder: {'bind': '/data', 'mode': 'ro'}},
             working_dir="/workspace",
-            network_mode="none",      # No network access after pip install
-            mem_limit="512m",         # Memory limit
-            cpu_quota=50000,          # 50% of one CPU core
-            pids_limit=50,            # Process limit
+            network_mode="none",  # No network access after container starts
+            mem_limit="512m",
+            cpu_quota=50000,
+            pids_limit=50,
             remove=False
         )
         
-        # Wait a moment for container to be ready
-        time.sleep(2)
+        print(f"DEBUG: Container started: {self.container.id[:12]}")
+                # After sending the interpreter script
+        time.sleep(2)  # Give it time to process
+        logs = self.container.logs(stdout=True, stderr=True)
+        print(f"Container logs: {logs.decode('utf-8')}")
         
-        # Send the initialization script
-        socket = self.container.attach_socket(params={'stdin': 1, 'stdout': 1, 'stream': 1})
-        socket._sock.send(init_script.encode('utf-8'))
-        
-        # Wait for ready signal
-        ready = False
-        timeout = time.time() + 30
-        buffer = b""
-        
-        while time.time() < timeout:
-            try:
-                data = socket._sock.recv(1024)
-                buffer += data
-                time.sleep
-                if b"SANDBOX_READY" in buffer:
-                    ready = True
-                    break
-            except:
-                time.sleep(0.1)
-                
-        if not ready:
-            raise RuntimeError("Container failed to initialize")
+        # Wait for container to be running
+        for i in range(10):
+            self.container.reload()
+            if self.container.status == 'running':
+                print(f"DEBUG: Container running after {i * 0.5}s")
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("Container failed to start")
             
-        socket.close()
+        # Attach socket for communication
+        print("DEBUG: Attaching socket...")
+        self.socket = self.container.attach_socket(
+            params={'stdin': 1, 'stdout': 1, 'stderr': 1, 'stream': 1}
+        )._sock
         
+        # Send interpreter script
+        print("DEBUG: Sending interpreter script...") 
+    
     def run_code(self, code: str) -> Dict[str, Any]:
-        """
-        Execute code in the container, maintaining state across calls.
-        
-        Returns:
-            Dict with:
-            - 'output': The printed output from the code (stdout)
-            - 'error': Any error messages if the code failed
-            - 'result': The value of the last expression (like Jupyter cells)
-        """
+        """Execute code in the persistent container session."""
         if not self.container:
             self.start_container()
             
-        # Attach to container
-        socket = self.container.attach_socket(params={'stdin': 1, 'stdout': 1, 'stream': 1})
+        print(f"DEBUG: Executing code ({len(code)} chars)")
+        print(f"DEBUG: Code preview: {code[:100]}...")
         
+        # Send code length + code to container
+        message = f"{len(code)}\n{code}"
+        if not self._write_to_container(message):
+            return {"output": "", "error": "Failed to send code to container"}
+        
+        # Read response frames until we get complete result
+        response_data = ""
+        timeout_time = time.time() + 10  # 10 second timeout
+        
+        while time.time() < timeout_time:
+            frame = self._read_docker_frame(timeout=2)
+            if not frame:
+                continue
+                
+            response_data += frame['data']
+            
+            # Check for complete response
+            if "RESULT_START" in response_data and "RESULT_END" in response_data:
+                break
+        
+        # Parse response
         try:
-            # Send code length first, then the code
-            code_bytes = code.encode('utf-8')
-            length_msg = f"{len(code_bytes)}\n".encode('utf-8')
-            socket._sock.send(length_msg)
-            socket._sock.send(code_bytes)
+            start_idx = response_data.index("RESULT_START") + len("RESULT_START")
+            end_idx = response_data.index("RESULT_END")
+            json_str = response_data[start_idx:end_idx].strip()
             
-            # Read response
-            buffer = b""
-            timeout = time.time() + 10
-            result_started = False
+            print(f"DEBUG: Raw JSON response: {json_str[:200]}...")
             
-            while time.time() < timeout:
-                try:
-                    data = socket._sock.recv(4096)
-                    if not data:
-                        break
-                    buffer += data
-                    print(buffer)
-                    
-                    
-                    # Check if we have a complete response
-                    if b"RESULT_START" in buffer and b"RESULT_END" in buffer:
-                        break
-                except:
-                    time.sleep(2)
+            result_data = json.loads(json_str)
             
-            # Parse the response
-            response_str = buffer.decode('utf-8', errors='ignore')
-            
-            if "RESULT_START" in response_str and "RESULT_END" in response_str:
-                start_idx = response_str.index("RESULT_START") + len("RESULT_START")
-                end_idx = response_str.index("RESULT_END")
-                json_str = response_str[start_idx:end_idx].strip()
+            # Combine output and result like Jupyter
+            output_parts = []
+            if result_data.get("output"):
+                output_parts.append(result_data["output"])
+            if result_data.get("result"):
+                output_parts.append(result_data["result"])
                 
-                try:
-                    result_data = json.loads(json_str)
-                    
-                    # Format the final output
-                    output_parts = []
-                    
-                    # Add any printed output
-                    if result_data.get("output"):
-                        output_parts.append(result_data["output"])
-                    
-                    # Add the result value (what would appear as cell output in Jupyter)
-                    if result_data.get("result"):
-                        if output_parts:
-                            output_parts.append(result_data["result"])
-                        else:
-                            output_parts = [result_data["result"]]
-                    
-                    return {
-                        "output": "".join(output_parts) if output_parts else "",
-                        "error": result_data.get("error", "")
-                    }
-                except json.JSONDecodeError:
-                    return {
-                        "output": "",
-                        "error": f"Failed to parse response: {json_str}"
-                    }
-            else:
-                return {
-                    "output": "",
-                    "error": "Timeout or incomplete response from container"
-                }
-                
-        finally:
-            socket.close()
+            return {
+                "output": "".join(output_parts),
+                "error": result_data.get("error", "")
+            }
             
+        except (ValueError, KeyError, json.JSONDecodeError) as e:
+            print(f"DEBUG: Failed to parse response: {e}")
+            print(f"DEBUG: Raw response data: {response_data[:500]}")
+            return {
+                "output": "",
+                "error": f"Failed to parse container response: {str(e)}"
+            }
+    
     def stop_container(self):
-        """Stop and remove the container."""
+        """Stop and cleanup container."""
+        print("DEBUG: Stopping container")
+        if self.socket:
+            try:
+                self.socket.close()
+            except:
+                pass
+            self.socket = None
+            
         if self.container:
             try:
                 self.container.stop(timeout=5)
                 self.container.remove()
-            except:
-                pass
+                print(f"DEBUG: Container {self.container_name} stopped and removed")
+            except Exception as e:
+                print(f"DEBUG: Error stopping container: {e}")
             self.container = None
-            
+    
     def __del__(self):
         """Cleanup on deletion."""
         self.stop_container()
