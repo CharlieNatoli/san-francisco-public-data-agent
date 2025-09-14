@@ -15,14 +15,12 @@ from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
 from src.tools.anlayse_data import analyze_data
 
-
 from dotenv import load_dotenv
 load_dotenv()
 
 model = init_chat_model("openai:gpt-4o")
 
 TOOLS = [get_weather, search_datasets, download_dataset, analyze_data]
-
 
 # Constants
 MAX_STEPS = 8
@@ -76,30 +74,18 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
 
     has_answered = "ANSWERED:" in response.content
     
-    # print(f"AGENT THINKING STEP RESPONSE: '{response}'")
-    # print(f"RESPONSE has tool_calls: {bool(getattr(response, 'tool_calls', None))}")
-    
-    # Debug: Let's see what's happening to the content
-    from langchain_core.messages.base import messages_to_dict
-    test_dict = messages_to_dict([response])[0]
-    print(f"RESPONSE as dict content: '{test_dict.get('content', 'NO CONTENT')}'")
-    
-    # If the response has both content and tool_calls, we need to handle it specially
-    # OpenAI often clears content when tool_calls are present
+    # Handle the case where response has both content and tool_calls
+    # Split into separate messages for cleaner streaming
     if response.content and getattr(response, 'tool_calls', None):
-        # print(f"MEOW MEOW RESPONSE has content and tool_calls")
-        # Create two separate messages: one for the explanation, one for the tool call
-        explanation_msg = AIMessage(content=response.content)
-        tool_msg = AIMessage(content="", tool_calls=response.tool_calls)
-        # print(f"MEOW MEOW EXPLANATION MSG: {explanation_msg}")
-        # print(f"MEOW MEOW TOOL MSG: {tool_msg}")
         return {
-            "messages": [explanation_msg, tool_msg],
+            "messages": [
+                AIMessage(content=response.content),  # Thinking/explanation
+                AIMessage(content="", tool_calls=response.tool_calls)  # Tool call
+            ],
             "step_count": step_count + 1,
             "should_continue": not has_answered
         }
     else:
-        # Simply return the response as-is
         return {
             "messages": [response],
             "step_count": step_count + 1,
@@ -117,8 +103,6 @@ def tool_node(state: AgentState, config: RunnableConfig) -> Dict:
     
     # Execute tools
     tool_result = tool_executor.invoke({"messages": messages}, config)
-
-    print(f"TOOL NODE RESPONSE: {tool_result}")
     
     return {
         "messages": tool_result["messages"],
