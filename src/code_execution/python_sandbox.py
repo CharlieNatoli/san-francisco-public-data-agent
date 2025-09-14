@@ -92,9 +92,13 @@ while True:
 
 
 class SecurePythonSandbox:
-    def __init__(self, data_folder: str = "./data"):
+    def __init__(self, data_folder: str = None):
         self.client = docker.from_env()
         self.container_name = f"sandbox-{uuid.uuid4().hex[:8]}"
+        # Default to data folder relative to project root (3 levels up from this file)
+        if data_folder is None:
+            project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            data_folder = os.path.join(project_root, "data")
         self.data_folder = os.path.abspath(data_folder)
         self.container = None
         self.socket = None
@@ -233,8 +237,6 @@ class SecurePythonSandbox:
             self.start_container()
             
         print(f"DEBUG: Executing code ({len(code)} chars)")
-        print(f"DEBUG: Code preview: {code[:100]}...")
-        
         # Send code length + code to container
         message = f"{len(code)}\n{code}"
         if not self._write_to_container(message):

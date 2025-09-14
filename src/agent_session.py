@@ -10,9 +10,9 @@ def agent_session():
     Yields:
         Configured agent app with API connector
     """
-    from .code_execution.docker_env import JupyterPythonSandbox
+    from .code_execution.python_sandbox import SecurePythonSandbox
     
-    python_sandbox = JupyterPythonSandbox()
+    python_sandbox = SecurePythonSandbox()
     try:
         python_sandbox.start_container()
         

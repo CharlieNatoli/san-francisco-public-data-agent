@@ -20,8 +20,11 @@ def download_dataset(dataset_id: str):
     dataset_path = download_dataset_from_api(dataset_id)
 
     dataset = pd.read_json(dataset_path)
- 
-    return PandasDFSummarizer().summarize_df(dataset)
+
+    return {
+        "summary": PandasDFSummarizer().summarize_df(dataset),
+        "dataset_file_name": dataset_path.name
+    }
 
 
 

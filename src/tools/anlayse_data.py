@@ -9,7 +9,9 @@ def analyze_data(code: str,  config: RunnableConfig = None) -> str:
     Analyze data using a python sandbox. 
     
     Args:
-        code: The code to run 
+        code: The code to run. It will be executed in a python sandbox.
+        For data, you can find any datasets you downloaded with the download dataset tool in the folder /data/sf_datasets.
+        
         
     Returns:
         A dictionary with the following keys:
