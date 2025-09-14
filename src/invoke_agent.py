@@ -9,25 +9,43 @@ async def stream_answer(agent_app, initial_state, config):
     # Stream the agent execution by watching message updates
     async for event in agent_app.astream(initial_state, config, stream_mode="updates"):
         for node_name, node_output in event.items():
+            print(f"[Backend] Processing node: {node_name}")
+            print(f"[Backend] Node output keys: {node_output.keys()}")
+            
             if "messages" in node_output:
                 for msg in node_output["messages"]:
                     if isinstance(msg, AIMessage):
-                        yield {
-                            "type": "ai_message",
-                            "message": messages_to_dict([msg])[0]
-                        }
-                        # Emit tool call updates if present
+                        msg_dict = messages_to_dict([msg])[0]
+                        content = msg_dict.get('content', '')
+                        print(f"[Backend] AI Message content: '{content[:100] if content else 'EMPTY'}'")
+                        print(f"[Backend] AI Message has tool_calls: {bool(getattr(msg, 'tool_calls', None))}")
+                        
+                        # Check if this node includes the final_answer
+                        is_final = node_output.get("final_answer") is not None
+                        
+                        # Always send AI messages that have content
+                        if content:
+                            yield {
+                                "type": "ai_message",
+                                "message": msg_dict,
+                                "final_answer": node_output.get("final_answer") if is_final else None
+                            }
+                        
+                        # Separately emit tool call updates if present
                         if hasattr(msg, 'tool_calls') and msg.tool_calls:
                             for tool_call in msg.tool_calls:
+                                print(f"[Backend] Tool call: {tool_call}")
                                 yield {
                                     "type": "tool_call",
                                     "tool_call": tool_call
                                 }
                     elif isinstance(msg, ToolMessage):
                         # Treat tool outputs as status updates as well
+                        msg_dict = messages_to_dict([msg])[0]
+                        print(f"[Backend] Tool output: {msg_dict.get('content', 'NO CONTENT')[:100]}")
                         yield {
                             "type": "tool_output",
-                            "message": messages_to_dict([msg])[0]
+                            "message": msg_dict
                         }
 
 # Helper function to process a question

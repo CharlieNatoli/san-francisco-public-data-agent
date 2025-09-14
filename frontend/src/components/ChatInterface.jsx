@@ -40,16 +40,45 @@ const ChatInterface = () => {
         question,
         threadId,
         (event) => {
+          console.log("=== RECEIVED EVENT ===");
+          console.log("Event type:", event.type);
+          console.log("Full event:", JSON.stringify(event, null, 2));
+          
           if (event.type === 'connection') {
+            console.log("Connection established with thread_id:", event.thread_id);
             setThreadId(event.thread_id);
           } else if (event.type === 'ai_message') {
-            if (event.final_answer) {
-              addMessage({
-                type: 'ai_summary',
-                content: event.final_answer,
-                timestamp: new Date().toISOString()
-              });
+            console.log("AI Message event received");
+            console.log("Has message field:", !!event.message);
+            console.log("Has final_answer field:", !!event.final_answer);
+            
+            // Check if this is from the backend's actual structure
+            if (event.message) {
+              const messageContent = event.message.content || '';
+              console.log("AI Message content length:", messageContent.length);
+              console.log("AI Message content preview:", messageContent.substring(0, 100));
+              
+              // Check if this message contains the final answer
+              if (event.final_answer) {
+                console.log("✅ Adding as AI summary (final answer from field)");
+                addMessage({
+                  type: 'ai_summary',
+                  content: event.final_answer,
+                  timestamp: new Date().toISOString()
+                });
+              } else if (messageContent && messageContent.trim()) {
+                console.log("✅ Adding as regular AI message with content:", messageContent.substring(0, 50));
+                addMessage({
+                  type: 'ai',
+                  content: messageContent,
+                  timestamp: new Date().toISOString()
+                });
+              } else {
+                console.log("⚠️ AI message has no content, skipping");
+              }
             } else if (event.content) {
+              // Fallback for different format
+              console.log("Using event.content directly:", event.content);
               addMessage({
                 type: 'ai',
                 content: event.content,
@@ -57,14 +86,30 @@ const ChatInterface = () => {
               });
             }
           } else if (event.type === 'tool_call') {
+            console.log("Tool call event received");
+            console.log("Tool call data:", event.tool_call);
+            
             addMessage({
               type: 'tool',
-              content: event.result || event,
-              toolName: event.tool_name || event.name,
+              content: event.tool_call || event,
+              toolName: event.tool_call?.name || event.tool_name || 'Unknown Tool',
+              timestamp: new Date().toISOString()
+            });
+          } else if (event.type === 'tool_output') {
+            console.log("Tool output event received");
+            console.log("Tool output message:", event.message);
+            
+            addMessage({
+              type: 'tool',
+              content: event.message?.content || event.message || event,
+              toolName: event.message?.name || 'Tool Output',
               timestamp: new Date().toISOString()
             });
           } else if (event.type === 'complete') {
+            console.log("Stream complete");
             setIsLoading(false);
+          } else {
+            console.log("Unknown event type:", event.type);
           }
         },
         (error) => {
@@ -78,7 +123,7 @@ const ChatInterface = () => {
     }
   };
 
-  const renderMessage = (message, index) => {
+  const renderMessage = (message, index) => { 
     switch (message.type) {
       case 'human':
         return <HumanMessage key={index} content={message.content} />;
