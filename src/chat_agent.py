@@ -58,77 +58,30 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
             "step_count": step_count
         }
     
-    # Check if the last message was a tool result
-    last_was_tool = len(messages) > 0 and isinstance(messages[-1], ToolMessage)
+    # Single unified prompt for all situations
+    agent_prompt = f"""
+    Analyze the conversation and decide the next step.
     
-    # Use different prompts for different contexts
-    if last_was_tool:
-        # Post-tool reflection prompt
-        agent_prompt = f"""
-        The tool has returned results. Please:
-        1. First, briefly explain what the tool found or accomplished
-        2. Then decide if you need more information or if you can answer the user's question
-        3. If you need another tool, explain why before calling it
-        4. If you can answer now, provide the answer in the format "ANSWERED: <answer>"
-        
-        Steps used so far: {step_count}/{MAX_STEPS}
-        """
-    else:
-        # Initial or continuation prompt
-        agent_prompt = f"""
-        Decide the next best step given the conversation so far.
-        - ALWAYS start with a brief explanation of what you're about to do and why
-        - If more information is needed, explain what you need and THEN call the appropriate tool(s)
-        - If you can answer now, list the answer in the format "ANSWERED: <answer>"
-        - Stay focused on the user's goal.
-        Steps used so far: {step_count}/{MAX_STEPS}
-        
-        IMPORTANT: Always provide a text explanation before making tool calls. For example:
-        "I'll search for traffic safety datasets to find relevant information."
-        Then make the tool call.
-        """
+    Instructions:
+    - If there are recent tool outputs, briefly explain what was found
+    - If more information is needed, explain what you'll do next and call the appropriate tool
+    - If you can provide a complete answer, format it as "ANSWERED: <answer>"
+    - Always provide clear explanations of your reasoning and actions
+    
+    Steps used so far: {step_count}/{MAX_STEPS}
+    """
 
     messages_with_guidance = messages + [SystemMessage(content=agent_prompt)]
-    
-    # First, try to get the model to explain what it's going to do
-    # We'll use parallel_tool_calls=False to encourage explanations
-    model_with_explanation = model.bind_tools(TOOLS, parallel_tool_calls=False)
-    response = model_with_explanation.invoke(messages_with_guidance, config)
+    response = model_with_tools.invoke(messages_with_guidance, config)
 
     has_answered = "ANSWERED:" in response.content
     
-    print(f"RESPONSE content: '{response.content}'")
+    print(f"AGENT THINKING STEP RESPONSE content: '{response.content}'")
     print(f"RESPONSE has tool_calls: {bool(getattr(response, 'tool_calls', None))}")
     
-    # If the model is making a tool call but didn't provide explanation content,
-    # create an explanation based on the tool being called
-    messages_to_add = []
-    
-    if getattr(response, 'tool_calls', None) and not response.content:
-        # Generate an explanation based on the tool call
-        tool_call = response.tool_calls[0]
-        tool_name = tool_call.get('name', 'unknown')
-        
-        # Create explanatory text based on the tool
-        explanations = {
-            'search_datasets': "I'll search for relevant San Francisco datasets.",
-            'download_dataset': "I'll download the dataset for analysis.",
-            'analyze_data': "I'll analyze the data to extract insights.",
-            'get_weather': "I'll check the current weather information."
-        }
-        
-        explanation = explanations.get(tool_name, f"I'll use the {tool_name} tool to gather information.")
-        
-        # Add an explanation message before the tool call
-        explanation_msg = AIMessage(content=explanation)
-        messages_to_add.append(explanation_msg)
-        print(f"Added explanation: {explanation}")
-    
-    # Add the original response (with or without content)
-    messages_to_add.append(response)
-
+    # Simply return the response as-is
     return {
-        "messages": messages_to_add,
+        "messages": [response],
         "step_count": step_count + 1,
         "should_continue": not has_answered
     }
