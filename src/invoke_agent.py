@@ -13,28 +13,36 @@ async def stream_answer(agent_app, initial_state, config):
             print(f"[Backend] Node output keys: {node_output.keys()}")
             
             if "messages" in node_output:
-                for msg in node_output["messages"]:
+                print(f"[Backend] Processing {len(node_output['messages'])} messages from node")
+                for i, msg in enumerate(node_output["messages"]):
+                    print(f"[Backend] Message {i}: type={type(msg).__name__}")
                     if isinstance(msg, AIMessage):
+                        # Don't use messages_to_dict yet - check the raw message first
+                        raw_content = msg.content if hasattr(msg, 'content') else ''
+                        has_tool_calls = bool(getattr(msg, 'tool_calls', None))
+                        print(f"[Backend] AI Message RAW content: '{raw_content[:100] if raw_content else 'EMPTY'}'")
+                        print(f"[Backend] AI Message has tool_calls: {has_tool_calls}")
+                        
                         msg_dict = messages_to_dict([msg])[0]
                         content = msg_dict.get('content', '')
-                        print(f"[Backend] AI Message content: '{content[:100] if content else 'EMPTY'}'")
-                        print(f"[Backend] AI Message has tool_calls: {bool(getattr(msg, 'tool_calls', None))}")
+                        print(f"[Backend] AI Message DICT content: '{content[:100] if content else 'EMPTY'}'")
                         
                         # Check if this node includes the final_answer
                         is_final = node_output.get("final_answer") is not None
                         
-                        # Always send AI messages that have content
-                        if content:
+                        # Always send AI messages that have content (check both raw and dict)
+                        if content or raw_content:
+                            print(f"[Backend] YIELDING AI message with content")
                             yield {
                                 "type": "ai_message",
-                                "message": msg_dict,
+                                "message": msg_dict if content else {"content": raw_content, "type": "ai"},
                                 "final_answer": node_output.get("final_answer") if is_final else None
                             }
                         
                         # Separately emit tool call updates if present
-                        if hasattr(msg, 'tool_calls') and msg.tool_calls:
+                        if has_tool_calls and msg.tool_calls:
                             for tool_call in msg.tool_calls:
-                                print(f"[Backend] Tool call: {tool_call}")
+                                print(f"[Backend] YIELDING Tool call: {tool_call}")
                                 yield {
                                     "type": "tool_call",
                                     "tool_call": tool_call

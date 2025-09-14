@@ -44,6 +44,18 @@ const ChatInterface = () => {
           console.log("Event type:", event.type);
           console.log("Full event:", JSON.stringify(event, null, 2));
           
+          // Track what we're receiving
+          if (event.type === 'ai_message') {
+            console.log("📝 AI MESSAGE RECEIVED");
+            console.log("Has message field:", !!event.message);
+            console.log("Message content:", event.message?.content?.substring(0, 100));
+          } else if (event.type === 'tool_call') {
+            console.log("🔧 TOOL CALL RECEIVED");
+            console.log("Tool name:", event.tool_call?.name);
+          } else if (event.type === 'tool_output') {
+            console.log("📊 TOOL OUTPUT RECEIVED");
+          }
+          
           if (event.type === 'connection') {
             console.log("Connection established with thread_id:", event.thread_id);
             setThreadId(event.thread_id);

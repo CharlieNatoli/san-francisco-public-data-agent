@@ -132,7 +132,7 @@ class SecurePythonSandbox:
         while len(header) < 8:
             chunk = self.socket.recv(8 - len(header))
             if not chunk:
-                print("DEBUG: Socket closed while reading header")
+                # print("DEBUG: Socket closed while reading header")
                 return None
             header += chunk
             
@@ -140,18 +140,18 @@ class SecurePythonSandbox:
         stream_type = header[0]
         size = struct.unpack('>I', header[4:8])[0]
         
-        print(f"DEBUG: Frame header - stream_type={stream_type}, size={size}")
+        # print(f"DEBUG: Frame header - stream_type={stream_type}, size={size}")
         
         # Read the payload
         data = b''
         while len(data) < size:
             chunk = self.socket.recv(min(size - len(data), 4096))
             if not chunk:
-                print("DEBUG: Socket closed while reading payload")
+                # print("DEBUG: Socket closed while reading payload")
                 return None
             data += chunk
             
-        print(f"DEBUG: Read {len(data)} bytes: {data[:100]}...")
+        # print(f"DEBUG: Read {len(data)} bytes: {data[:100]}...")
         return {
             'stream_type': stream_type,  # 1=stdout, 2=stderr
             'data': data.decode('utf-8', errors='ignore')
@@ -164,26 +164,26 @@ class SecurePythonSandbox:
     def _write_to_container(self, data: str):
         """Write data to container stdin."""
         if not self.socket:
-            print("DEBUG: No socket available for writing")
+            # print("DEBUG: No socket available for writing")
             return False
             
         try:
             data_bytes = data.encode('utf-8')
-            print(f"DEBUG: Writing {len(data_bytes)} bytes to container")
+            # print(f"DEBUG: Writing {len(data_bytes)} bytes to container")
             bytes_sent = self.socket.send(data_bytes)
-            print(f"DEBUG: Sent {bytes_sent} bytes")
+            # print(f"DEBUG: Sent {bytes_sent} bytes")
             return True
         except Exception as e:
-            print(f"DEBUG: Error writing to container: {e}")
+            # print(f"DEBUG: Error writing to container: {e}")
             return False
     
     def start_container(self):
         """Start the sandbox container with persistent Python session."""
         if self.container:
-            print("DEBUG: Container already running")
+            # print("DEBUG: Container already running")
             return
             
-        print(f"DEBUG: Starting container {self.container_name}")
+        # print(f"DEBUG: Starting container {self.container_name}")
         
         # Build image if needed
         self._build_image_if_needed()
@@ -206,37 +206,37 @@ class SecurePythonSandbox:
             remove=False
         )
         
-        print(f"DEBUG: Container started: {self.container.id[:12]}")
+        # print(f"DEBUG: Container started: {self.container.id[:12]}")
                 # After sending the interpreter script
         time.sleep(2)  # Give it time to process
         logs = self.container.logs(stdout=True, stderr=True)
-        print(f"Container logs: {logs.decode('utf-8')}")
+        # print(f"Container logs: {logs.decode('utf-8')}")
         
         # Wait for container to be running
         for i in range(10):
             self.container.reload()
             if self.container.status == 'running':
-                print(f"DEBUG: Container running after {i * 0.5}s")
+                # print(f"DEBUG: Container running after {i * 0.5}s")
                 break
             time.sleep(0.5)
         else:
             raise RuntimeError("Container failed to start")
             
         # Attach socket for communication
-        print("DEBUG: Attaching socket...")
+        # print("DEBUG: Attaching socket...")
         self.socket = self.container.attach_socket(
             params={'stdin': 1, 'stdout': 1, 'stderr': 1, 'stream': 1}
         )._sock
         
         # Send interpreter script
-        print("DEBUG: Sending interpreter script...") 
+        # print("DEBUG: Sending interpreter script...") 
     
     def run_code(self, code: str) -> Dict[str, Any]:
         """Execute code in the persistent container session."""
         if not self.container:
             self.start_container()
             
-        print(f"DEBUG: Executing code ({len(code)} chars)")
+        # print(f"DEBUG: Executing code ({len(code)} chars)")
         # Send code length + code to container
         message = f"{len(code)}\n{code}"
         if not self._write_to_container(message):
@@ -263,7 +263,7 @@ class SecurePythonSandbox:
             end_idx = response_data.index("RESULT_END")
             json_str = response_data[start_idx:end_idx].strip()
             
-            print(f"DEBUG: Raw JSON response: {json_str[:200]}...")
+            # print(f"DEBUG: Raw JSON response: {json_str[:200]}...")
             
             result_data = json.loads(json_str)
             
@@ -280,8 +280,8 @@ class SecurePythonSandbox:
             }
             
         except (ValueError, KeyError, json.JSONDecodeError) as e:
-            print(f"DEBUG: Failed to parse response: {e}")
-            print(f"DEBUG: Raw response data: {response_data[:500]}")
+            # print(f"DEBUG: Failed to parse response: {e}")
+            # print(f"DEBUG: Raw response data: {response_data[:500]}")
             return {
                 "output": "",
                 "error": f"Failed to parse container response: {str(e)}"
@@ -289,7 +289,7 @@ class SecurePythonSandbox:
     
     def stop_container(self):
         """Stop and cleanup container."""
-        print("DEBUG: Stopping container")
+        # print("DEBUG: Stopping container")
         if self.socket:
             try:
                 self.socket.close()
@@ -301,7 +301,7 @@ class SecurePythonSandbox:
             try:
                 self.container.stop(timeout=5)
                 self.container.remove()
-                print(f"DEBUG: Container {self.container_name} stopped and removed")
+                # print(f"DEBUG: Container {self.container_name} stopped and removed")
             except Exception as e:
                 print(f"DEBUG: Error stopping container: {e}")
             self.container = None
