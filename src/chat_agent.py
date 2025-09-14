@@ -118,12 +118,12 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     summary_prompt = """
     Please provide a clear, concise summary of our conversation:
     
-    1. **Question Asked**: What did the user want to know?
-    2. **Information Gathered**: What key information was collected?
-    3. **Tools Used**: Which tools were called and what did they provide?
-    4. **Final Answer**: What is the complete answer to the user's question?
+    1. <b> Question Asked</b>: What did the user want to know? <br> 
+    2. <b>Information Gathered</b>: What key information was collected? <br>
+    3. <b>Tools Used</b>: Which tools were called and what did they provide?
+    4. <b>Final Answer</b>: What is the complete answer to the user's question? <br>
     
-    Format this as a helpful, final response to the user.
+    Format this as a helpful, final response to the user. Write is as HTML so that we can use the <b> and <br> tags to bold the important parts.
     """
     
     summary_messages = messages + [SystemMessage(content=summary_prompt)]
