@@ -50,6 +50,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
+  min-height: 0;
 }
 
 .message-element {
@@ -104,6 +105,8 @@ body {
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
+  max-width: 100%;
+  flex-shrink: 0;
 }
 
 .input-container {

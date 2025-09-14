@@ -4,6 +4,7 @@ import { streamChat } from '../services/api';
 import HumanMessage from './HumanMessage';
 import AIMessage from './AIMessage';
 import ToolResult from './ToolResult';
+import ToolCall from './ToolCall';
 import QuestionInput from './QuestionInput';
 
 const ChatInterface = () => {
@@ -124,7 +125,7 @@ const ChatInterface = () => {
         
       case 'tool_call':
         return (
-          <ToolResult 
+          <ToolCall 
             key={index} 
             content={`Calling: ${message.metadata?.tool_name || 'Tool'}\nArguments: ${JSON.stringify(message.metadata?.tool_args || {}, null, 2)}`}
             toolName={message.metadata?.tool_name || 'Tool Call'}
