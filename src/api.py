@@ -11,9 +11,9 @@ import asyncio
 import uuid
 from datetime import datetime
 from contextlib import asynccontextmanager
-
-from invoke_agent import process_question, invoke_agent
 from langchain_core.messages.base import messages_to_dict
+
+from src.invoke_agent import process_question, invoke_agent 
 
 # Lifespan context manager for startup/shutdown
 @asynccontextmanager

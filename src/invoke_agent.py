@@ -2,7 +2,7 @@
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_core.messages.base import messages_to_dict
 from typing import Dict, Any 
-from .agent_session import  agent_session
+from .agent_session import agent_session, agent_session_async
 
 async def stream_answer(agent_app, initial_state, config):
 
@@ -42,7 +42,7 @@ async def process_question(question: str, thread_id: str = "default"):
     Yields:
         ChatEvent dictionaries as they are generated
     """
-    async with agent_session() as agent_app:
+    async with agent_session_async() as agent_app:
         # Create initial state
         initial_state = {
             "messages": [HumanMessage(content=question)],
@@ -58,8 +58,9 @@ async def process_question(question: str, thread_id: str = "default"):
                 "python_sandbox": getattr(agent_app, '_python_sandbox', None)
             }
         }
-        stream_answer(agent_app, initial_state, config)
-         
+        async for event in stream_answer(agent_app, initial_state, config):
+             yield event
+
 
 # Simple invoke function for non-streaming use
 def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
