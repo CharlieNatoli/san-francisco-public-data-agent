@@ -14,12 +14,69 @@ sf_open_data_analysis_bot/
 
 ## Setup Instructions
 
-### Prerequisites
-- Python 3.8+
+You can run this application either with Docker (recommended) or without Docker.
+
+### Option 1: Running with Docker (Recommended)
+
+#### Prerequisites for Docker
+- Docker Desktop installed and running
+- Docker Compose (included with Docker Desktop)
+
+#### Docker Setup
+
+1. Clone the repository and navigate to the project root:
+```bash
+git clone <repository-url>
+cd sf_open_data_analysis_bot
+```
+
+2. Set up environment variables:
+```bash
+cp .env.example .env
+# Edit .env with your API keys (OPENAI_API_KEY, ANTHROPIC_API_KEY, PINECONE_API_KEY, etc.)
+```
+
+3. Build and start all services:
+```bash
+docker-compose up --build
+```
+
+This will start:
+- Backend API at http://localhost:8000
+- Frontend at http://localhost:5173
+- The sandbox environment for code execution (managed dynamically)
+
+4. To run in detached mode (background):
+```bash
+docker-compose up -d --build
+```
+
+5. To stop all services:
+```bash
+docker-compose down
+```
+
+6. To rebuild after code changes:
+```bash
+docker-compose up --build
+```
+
+#### Docker Development Tips
+
+- View logs: `docker-compose logs -f [service-name]`
+- Access a running container: `docker-compose exec app bash`
+- Rebuild a specific service: `docker-compose build app`
+- Remove all containers and volumes: `docker-compose down -v`
+
+### Option 2: Running without Docker
+
+#### Prerequisites
+- Python 3.11+
 - Node.js 16+
 - npm or yarn
+- Docker (still required for sandbox code execution)
 
-### Backend Setup
+#### Backend Setup
 
 1. Create and activate a Python virtual environment:
 ```bash
@@ -29,8 +86,7 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 2. Install Python dependencies:
 ```bash
-pip install fastapi uvicorn langchain langchain-core
-# Add other dependencies as needed
+pip install -r requirements.txt
 ```
 
 3. Set up environment variables:
@@ -39,7 +95,12 @@ cp .env.example .env
 # Edit .env with your API keys and configuration
 ```
 
-4. Start the FastAPI server:
+4. Build the sandbox Docker image (required for code execution):
+```bash
+docker build -f src/code_execution/Dockerfile.sandbox -t python-sandbox:latest .
+```
+
+5. Start the FastAPI server:
 ```bash
 uvicorn src.api:app --reload --port 8000
 ```
@@ -47,7 +108,7 @@ uvicorn src.api:app --reload --port 8000
 The backend API will be available at http://localhost:8000
 API documentation: http://localhost:8000/docs
 
-### Frontend Setup
+#### Frontend Setup
 
 1. Navigate to the frontend directory:
 ```bash

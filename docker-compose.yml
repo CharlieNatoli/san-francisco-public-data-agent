@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # Main application container
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: sf-data-app
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - PINECONE_API_KEY=${PINECONE_API_KEY}
+      - PINECONE_ENVIRONMENT=${PINECONE_ENVIRONMENT}
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+      - ./notebooks:/app/notebooks
+      - ./configs.py:/app/configs.py
+      - /var/run/docker.sock:/var/run/docker.sock  # For Docker-in-Docker sandbox access
+    networks:
+      - sf-data-network
+
+  # Frontend development server (optional - for development)
+  frontend:
+    image: node:18-alpine
+    container_name: sf-data-frontend
+    working_dir: /app
+    command: npm run dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules  # Anonymous volume for node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    networks:
+      - sf-data-network
+    depends_on:
+      - app
+
+networks:
+  sf-data-network:
+    driver: bridge
