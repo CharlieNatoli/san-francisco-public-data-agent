@@ -14,9 +14,31 @@ from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
 from src.tools.anlayse_data import analyze_data
+ 
 
-from dotenv import load_dotenv
-load_dotenv()
+## TODO - Remove this once we have a proper way to handle environment variables
+import logging
+import google.cloud.logging
+
+# Instantiates a client
+client = google.cloud.logging.Client()
+
+# Connects the logger to the Cloud Logging handler
+client.setup_logging()
+
+
+from dotenv import load_dotenv 
+import os
+if os.path.exists(".env"):
+    load_dotenv()
+ 
+# Get a list of all environment variable names (keys)
+env_variable_names = os.environ.keys()
+
+# Iterate and print each name
+for name in env_variable_names:
+    print(name)
+
 
 model = init_chat_model("openai:gpt-4o")
 

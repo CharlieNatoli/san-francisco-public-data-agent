@@ -95,14 +95,34 @@ class SecurePythonSandbox:
     def __init__(self, data_folder: str = None):
         self.client = docker.from_env()
         self.container_name = f"sandbox-{uuid.uuid4().hex[:8]}"
-        # Default to data folder relative to project root (3 levels up from this file)
+        # Default to data folder using helper function
         if data_folder is None:
-            project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-            data_folder = os.path.join(project_root, "data")
+            data_folder = self._get_app_data_folder()
         self.data_folder = os.path.abspath(data_folder)
         self.container = None
         self.socket = None
         self.image_name = "python-sandbox:latest"
+        
+    def _get_app_data_folder(self) -> str:
+        """Get the appropriate data folder path, handling Docker vs local execution."""
+        # Check if we're running inside a Docker container
+        if os.path.exists('/.dockerenv') or os.path.exists('/app/src'):
+            # We're in the main Docker container, need to use host path for volume mounting
+            # Check if HOST_DATA_PATH environment variable is set
+            host_data_path = os.getenv('HOST_DATA_PATH')
+            if host_data_path:
+                return host_data_path
+            else:
+                # Fallback: assume standard docker-compose setup where host path matches container structure
+                # This will need to be the actual host path where the project exists
+                raise RuntimeError(
+                    "Running in Docker but HOST_DATA_PATH environment variable not set. "
+                    "Please set HOST_DATA_PATH to the absolute path of the data folder on the host machine."
+                )
+        else:
+            # Running locally, use relative path calculation
+            project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            return os.path.join(project_root, "data")
         
     def _build_image_if_needed(self):
         """Build the sandbox image if it doesn't exist."""

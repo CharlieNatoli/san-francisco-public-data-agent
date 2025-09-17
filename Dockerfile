@@ -20,7 +20,7 @@ COPY configs.py .
 COPY data/ ./data/
 
 # Create directories for runtime data
-# RUN mkdir -p /app/data/sf_datasets /app/notebooks/data /app/notebooks/output
+RUN mkdir -p /app/data/sf_datasets
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
@@ -30,4 +30,5 @@ ENV PYTHONPATH=/app
 EXPOSE 8000
 
 # Run the FastAPI application
-CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
