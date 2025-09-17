@@ -14,15 +14,15 @@ sf_open_data_analysis_bot/
 
 ## Setup Instructions
 
-You can run this application either with Docker (recommended) or without Docker.
+### Backend Setup
 
-### Option 1: Running with Docker (Recommended)
+#### Option A: Running Backend with Docker (Recommended)
 
-#### Prerequisites for Docker
+##### Prerequisites
 - Docker Desktop installed and running
 - Docker Compose (included with Docker Desktop)
 
-#### Docker Setup
+##### Steps
 
 1. Clone the repository and navigate to the project root:
 ```bash
@@ -36,47 +36,38 @@ cp .env.example .env
 # Edit .env with your API keys (OPENAI_API_KEY, ANTHROPIC_API_KEY, PINECONE_API_KEY, etc.)
 ```
 
-3. Build and start all services:
+3. Start the backend service:
 ```bash
-docker-compose up --build
+docker-compose up --build app
 ```
 
 This will start:
 - Backend API at http://localhost:8000
-- Frontend at http://localhost:5173
+- API documentation at http://localhost:8000/docs
 - The sandbox environment for code execution (managed dynamically)
 
 4. To run in detached mode (background):
 ```bash
-docker-compose up -d --build
+docker-compose up -d app
 ```
 
-5. To stop all services:
+5. To stop the backend:
 ```bash
 docker-compose down
 ```
 
-6. To rebuild after code changes:
-```bash
-docker-compose up --build
-```
+##### Docker Tips
+- View logs: `docker-compose logs -f app`
+- Access the container: `docker-compose exec app bash`
+- Rebuild after changes: `docker-compose up --build app`
 
-#### Docker Development Tips
+#### Option B: Running Backend without Docker
 
-- View logs: `docker-compose logs -f [service-name]`
-- Access a running container: `docker-compose exec app bash`
-- Rebuild a specific service: `docker-compose build app`
-- Remove all containers and volumes: `docker-compose down -v`
-
-### Option 2: Running without Docker
-
-#### Prerequisites
+##### Prerequisites
 - Python 3.11+
-- Node.js 16+
-- npm or yarn
 - Docker (still required for sandbox code execution)
 
-#### Backend Setup
+##### Steps
 
 1. Create and activate a Python virtual environment:
 ```bash
@@ -105,10 +96,17 @@ docker build -f src/code_execution/Dockerfile.sandbox -t python-sandbox:latest .
 uvicorn src.api:app --reload --port 8000
 ```
 
-The backend API will be available at http://localhost:8000
-API documentation: http://localhost:8000/docs
+The backend API will be available at:
+- http://localhost:8000
+- API documentation: http://localhost:8000/docs
 
-#### Frontend Setup
+### Frontend Setup
+
+#### Prerequisites
+- Node.js 16+
+- npm or yarn
+
+#### Steps
 
 1. Navigate to the frontend directory:
 ```bash
@@ -125,7 +123,16 @@ npm install
 npm run dev
 ```
 
-The frontend will open automatically at http://localhost:5173
+The frontend will be available at http://localhost:5173
+
+#### Frontend Build for Production
+
+To build the frontend for production deployment:
+```bash
+npm run build
+```
+
+This creates optimized static files in `frontend/dist/` ready for deployment to Firebase Hosting or any static file host.
 
 ## Usage
 
