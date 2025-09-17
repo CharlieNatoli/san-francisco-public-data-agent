@@ -16,17 +16,6 @@ from src.tools.dowload_dataset import download_dataset
 from src.tools.anlayse_data import analyze_data
  
 
-## TODO - Remove this once we have a proper way to handle environment variables
-import logging
-import google.cloud.logging
-
-# Instantiates a client
-client = google.cloud.logging.Client()
-
-# Connects the logger to the Cloud Logging handler
-client.setup_logging()
-
-
 from dotenv import load_dotenv 
 import os
 if os.path.exists(".env"):

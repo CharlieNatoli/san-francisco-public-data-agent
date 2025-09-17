@@ -8,7 +8,7 @@ services:
       dockerfile: Dockerfile
     container_name: sf-data-app
     ports:
-      - "8000:8000"
+      - "8080:8080"
     environment:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
@@ -36,7 +36,7 @@ services:
       - ./frontend:/app
       - /app/node_modules  # Anonymous volume for node_modules
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_URL=http://localhost:8080
     networks:
       - sf-data-network
     depends_on:

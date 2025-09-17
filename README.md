@@ -42,8 +42,8 @@ docker-compose up --build app
 ```
 
 This will start:
-- Backend API at http://localhost:8000
-- API documentation at http://localhost:8000/docs
+- Backend API at http://localhost:8080
+- API documentation at http://localhost:8080/docs
 - The sandbox environment for code execution (managed dynamically)
 
 4. To run in detached mode (background):
@@ -93,12 +93,12 @@ docker build -f src/code_execution/Dockerfile.sandbox -t python-sandbox:latest .
 
 5. Start the FastAPI server:
 ```bash
-uvicorn src.api:app --reload --port 8000
+uvicorn src.api:app --reload --port 8080
 ```
 
 The backend API will be available at:
-- http://localhost:8000
-- API documentation: http://localhost:8000/docs
+- http://localhost:8080
+- API documentation: http://localhost:8080/docs
 
 ### Frontend Setup
 

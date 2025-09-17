@@ -26,9 +26,10 @@ RUN mkdir -p /app/data/sf_datasets
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
 
-# Expose the API port
-EXPOSE 8000
+# Document that we expect port 8080
+EXPOSE 8080
+
 
 # Run the FastAPI application
 # CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
-CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8080}"]
