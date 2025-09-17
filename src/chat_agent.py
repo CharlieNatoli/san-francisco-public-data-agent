@@ -40,7 +40,10 @@ for name in env_variable_names:
     print(name)
 
 
-model = init_chat_model("openai:gpt-4o")
+model = init_chat_model(
+    "openai:gpt-4o",
+    # api_key=os.environ.get("OPENAI_API_KEY"
+    )
 
 TOOLS = [get_weather, search_datasets, download_dataset, analyze_data]
 
