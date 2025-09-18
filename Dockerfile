@@ -31,5 +31,4 @@ EXPOSE 8080
 
 
 # Run the FastAPI application
-# CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8080}"]

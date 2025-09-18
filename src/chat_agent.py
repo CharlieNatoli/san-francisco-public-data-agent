@@ -27,13 +27,7 @@ env_variable_names = os.environ.keys()
 # Iterate and print each name
 for name in env_variable_names:
     print(name)
-
-
-model = init_chat_model(
-    "openai:gpt-4o",
-    # api_key=os.environ.get("OPENAI_API_KEY"
-    )
-
+ 
 TOOLS = [get_weather, search_datasets, download_dataset, analyze_data]
 
 # Constants
@@ -48,10 +42,13 @@ class AgentState(TypedDict):
 
 # Initialize the model with tools
 def create_model_with_tools():
-    """Create the language model with bound tools"""  
+    """Create the language model with bound tools""" 
+    model = init_chat_model(
+        "openai:gpt-4o"
+        )
+ 
     return model.bind_tools(TOOLS)
-
-model_with_tools = create_model_with_tools()
+ 
 
 # Node functions
 def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
@@ -84,6 +81,8 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
     """
 
     messages_with_guidance = messages + [SystemMessage(content=agent_prompt)]
+
+    model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(messages_with_guidance, config)
 
     has_answered = "ANSWERED:" in response.content
@@ -141,6 +140,7 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     """
     
     summary_messages = messages + [SystemMessage(content=summary_prompt)]
+    model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(summary_messages, config)
     
     return {
