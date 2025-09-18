@@ -16,10 +16,8 @@ def download_dataset_from_api(dataset_id: str):
     }
 
     rows = []
-    for _ in range(10):  # TODO - think about better way of handling really large datasets
-        print(f"Fetching page {_} of {dataset_id}")
-        r = requests.get(url, headers={}, params=params, timeout=60)
-        print(f"Response: {r.status_code}")
+    for _ in range(10):  # TODO - think about better way of handling really large datasets 
+        r = requests.get(url, headers={}, params=params, timeout=60) 
         r.raise_for_status()
         batch = r.json()
         if not batch:

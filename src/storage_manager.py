@@ -34,7 +34,10 @@ class StorageManager:
 
         # TODO - how to not hardcode this? cooridnate wit hthe secrets manager?
         self.is_cloud_run = get_environment() == "production"
-        
+
+        print("🪣 Is cloud run: ", self.is_cloud_run)
+        print("🪣 Bucket name: ", self.bucket_name)
+        print("🪣 Local path: ", self.local_path)
         if self.is_cloud_run:
             if not self.bucket_name:
                 raise ValueError("GCS_BUCKET_NAME environment variable must be set in Cloud Run")
@@ -43,7 +46,7 @@ class StorageManager:
             # Reference: https://cloud.google.com/run/docs/securing/service-identity
             self.client = storage.Client()
             self.bucket = self.client.bucket(self.bucket_name)
-            print(f"🪣 Created ucket: {self.bucket}")
+            print(f"🪣 Created bucket: {self.bucket}")
             print("🪣 Bucket name: ", self.bucket_name) 
 
             logger.info(f"StorageManager initialized for Cloud Run with bucket: {self.bucket_name}")

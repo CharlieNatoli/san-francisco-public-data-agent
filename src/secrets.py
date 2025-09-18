@@ -54,7 +54,7 @@ class SecretsManager:
                 # Format: projects/{project}/secrets/{secret}/versions/{version}
                 name = f"projects/{self.project_id}/secrets/{secret_id}/versions/{version}"
 
-                print(f"Accessing secret {name}")
+                # print(f"Accessing secret {name}")
                 
                 # Access the secret version
                 response = self.client.access_secret_version(request={"name": name})
