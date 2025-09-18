@@ -117,10 +117,12 @@ class StorageManager:
             # Read from GCS
             blob_path = f"{folder}/{filename}" if folder else filename
             blob = self.bucket.blob(blob_path)
+            print(f"🪣 Reading JSON: Blob: {blob}")
             
-            try:
+            try: 
                 content = blob.download_as_text()
-                logger.info(f"Read from GCS: gs://{self.bucket_name}/{blob_path}")
+                # logger.info(f"Read from GCS: gs://{self.bucket_name}/{blob_path}")
+                print(f"🪣 Read from GCS: {content}")
                 return json.loads(content)
             except NotFound:
                 raise FileNotFoundError(f"File not found in GCS: gs://{self.bucket_name}/{blob_path}")
