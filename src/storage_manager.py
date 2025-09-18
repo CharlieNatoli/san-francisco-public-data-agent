@@ -86,10 +86,6 @@ class StorageManager:
                 content_type='application/json'
             )
             print(f"🪣 Blob uploaded")
-            
-            uri = f"gs://{self.bucket_name}/{blob_path}"
-            logger.info(f"Saved to GCS: {uri}")
-            return uri
         else:
             # Save locally
             file_path = self.local_path / folder / filename if folder else self.local_path / filename
@@ -98,8 +94,7 @@ class StorageManager:
             with open(file_path, 'w') as f:
                 f.write(json_data)
             
-            logger.info(f"Saved locally: {file_path}")
-            return str(file_path)
+            print(f"🪣 Saved locally: {file_path}")
     
     def read_json(self, filename: str, folder: str = "") -> Dict[str, Any]:
         """
