@@ -5,6 +5,7 @@ import json
 import time
 import struct
 from typing import Dict, Any, Optional
+from src.secrets import secrets_manager
 
 
 INTERPRETER_SCRIPT = '''
@@ -109,7 +110,7 @@ class SecurePythonSandbox:
         if os.path.exists('/.dockerenv') or os.path.exists('/app/src'):
             # We're in the main Docker container, need to use host path for volume mounting
             # Check if HOST_DATA_PATH environment variable is set
-            host_data_path = os.getenv('HOST_DATA_PATH')
+            host_data_path = secrets_manager.get_secret("HOST_DATA_PATH")
             if host_data_path:
                 return host_data_path
             else:
