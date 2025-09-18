@@ -43,7 +43,9 @@ class StorageManager:
             # Reference: https://cloud.google.com/run/docs/securing/service-identity
             self.client = storage.Client()
             self.bucket = self.client.bucket(self.bucket_name)
-            
+            print(f"🪣 Created ucket: {self.bucket}")
+            print("🪣 Bucket name: ", self.bucket_name) 
+
             logger.info(f"StorageManager initialized for Cloud Run with bucket: {self.bucket_name}")
             logger.info(f"Service: {os.getenv('K_SERVICE')}, Revision: {os.getenv('K_REVISION')}")
         else:
@@ -73,12 +75,14 @@ class StorageManager:
         if self.is_cloud_run:
             # Save to GCS
             blob_path = f"{folder}/{filename}" if folder else filename
+            print(f"🪣 Bucket path: {blob_path}")
             blob = self.bucket.blob(blob_path)
-            
+            print(f"🪣 Blob: {blob}")
             blob.upload_from_string(
                 json_data,
                 content_type='application/json'
             )
+            print(f"🪣 Blob uploaded")
             
             uri = f"gs://{self.bucket_name}/{blob_path}"
             logger.info(f"Saved to GCS: {uri}")
