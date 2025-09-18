@@ -24,10 +24,13 @@ if os.path.exists(".env"):
 # Get a list of all environment variable names (keys)
 env_variable_names = os.environ.keys()
 
-# Iterate and print each name
-for name in env_variable_names:
-    print(name)
+# Iterate and print each name 
+print("Environment variables: ", env_variable_names)
  
+## Print the environment variable anmes and if they are set
+for name in env_variable_names:
+    print("Environment variable: ", name, "is set: ", os.environ.get(name) is not None)
+
 TOOLS = [get_weather, search_datasets, download_dataset, analyze_data]
 
 # Constants

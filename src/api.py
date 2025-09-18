@@ -1,10 +1,6 @@
 """
 FastAPI application for the LangGraph Chat Agent with Server-Sent Events (SSE) streaming
 """
-import time
-import sys
-print(f"[{time.time()}] Starting to import FastAPI modules...", file=sys.stderr, flush=True)
-
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,7 +12,6 @@ import uuid
 from datetime import datetime
 from contextlib import asynccontextmanager
 from langchain_core.messages.base import messages_to_dict
-print(f"[{time.time()}] Finished importing FastAPI modules.", file=sys.stderr, flush=True)
 from src.invoke_agent import process_question, invoke_agent 
 
 # Lifespan context manager for startup/shutdown
