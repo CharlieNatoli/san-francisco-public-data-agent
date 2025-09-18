@@ -29,7 +29,7 @@ def download_dataset(dataset_id: str):
     data_json = storage_manager.read_json(f"{dataset_id}.json")
     print(f"🍧 Data JSON: {data_json[0:3]}")
     json_buffer = io.BytesIO(json.dumps(data_json).encode())
-    print(f"🍧 JSON Buffer (just the start): {json_buffer[0:3]}")
+    print(f"🍧 JSON Buffer (just the start of the buffer): {json_buffer.read(100)}")
     dataset = pd.read_json(json_buffer)
     print(f"🍧 Dataset: {dataset.iloc[0:3]}")
     return {
