@@ -27,7 +27,7 @@ class StorageManager:
         """
         self.local_path = Path("/data/sf_datasets")
         # TODO - dont hardcode?
-        self.bucket_name = " data-analysis-agent-472416-sf-agent-data"
+        self.bucket_name = "data-analysis-agent-472416-sf-agent-data"
         
         # Detect if running in Cloud Run using K_SERVICE environment variable
         # Reference: https://cloud.google.com/run/docs/container-contract#env-vars
@@ -35,9 +35,9 @@ class StorageManager:
         # TODO - how to not hardcode this? cooridnate wit hthe secrets manager?
         self.is_cloud_run = get_environment() == "production"
 
-        print("🪣 Is cloud run: ", self.is_cloud_run)
-        print("🪣 Bucket name: ", self.bucket_name)
-        print("🪣 Local path: ", self.local_path)
+        print(f"🪣 Is cloud run:{self.is_cloud_run}")
+        print(f"🪣 Bucket name:{self.bucket_name}")
+        print(f"🪣 Local path:{self.local_path}")
         if self.is_cloud_run:
             if not self.bucket_name:
                 raise ValueError("GCS_BUCKET_NAME environment variable must be set in Cloud Run")
@@ -45,9 +45,9 @@ class StorageManager:
             # Initialize GCS client - will use default credentials in Cloud Run
             # Reference: https://cloud.google.com/run/docs/securing/service-identity
             self.client = storage.Client()
+            print(f"🪣 Created client:{self.client}")
             self.bucket = self.client.bucket(self.bucket_name)
-            print(f"🪣 Created bucket: {self.bucket}")
-            print("🪣 Bucket name: ", self.bucket_name) 
+            print(f"🪣 Created bucket:{self.bucket}")
 
             logger.info(f"StorageManager initialized for Cloud Run with bucket: {self.bucket_name}")
             logger.info(f"Service: {os.getenv('K_SERVICE')}, Revision: {os.getenv('K_REVISION')}")
