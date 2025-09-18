@@ -68,3 +68,22 @@ test_*.py
 .github/
 .gitlab-ci.yml
 .travis.yml
+
+
+**/__pycache__/** 
+**/__pycache__/* 
+data/** 
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Notebook data and outputs (keeping notebook files themselves)
+notebooks/data/*
+notebooks/output/*
+notebooks/sample_data/*
+
+# Keep the directories with .gitkeep
+!notebooks/data/.gitkeep
+!notebooks/output/.gitkeep
+!notebooks/sample_data/.gitkeep
