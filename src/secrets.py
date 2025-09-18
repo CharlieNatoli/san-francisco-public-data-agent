@@ -12,7 +12,7 @@ class SecretsManager:
     
     def __init__(self):
         self.environment = os.getenv('ENVIRONMENT', 'production')
-        self.project_id = os.getenv('GCP_PROJECT_ID', os.getenv('GOOGLE_CLOUD_PROJECT'))
+        self.project_id = "data-analysis-agent-472416"  ## TODO - how to not hardcode this?
         
         if self.environment == 'production' and self.project_id:
             # Initialize Secret Manager client for production
@@ -50,6 +50,8 @@ class SecretsManager:
                 # Build the resource name
                 # Format: projects/{project}/secrets/{secret}/versions/{version}
                 name = f"projects/{self.project_id}/secrets/{secret_id}/versions/{version}"
+
+                print(f"Accessing secret {name}")
                 
                 # Access the secret version
                 response = self.client.access_secret_version(request={"name": name})
