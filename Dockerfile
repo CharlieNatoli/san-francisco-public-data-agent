@@ -31,4 +31,5 @@ EXPOSE 8080
 
 
 # Run the FastAPI application
-CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8080}"]
+CMD ["sh", "-c", "echo 'Container started, about to run uvicorn...' && python -c 'import sys; print(f\"Python {sys.version}\")' && echo 'Starting uvicorn now...' && uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8080} --log-level debug"]
+# CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8080}"]

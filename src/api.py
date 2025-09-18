@@ -1,6 +1,10 @@
 """
 FastAPI application for the LangGraph Chat Agent with Server-Sent Events (SSE) streaming
 """
+import time
+import sys
+print(f"[{time.time()}] Starting to import FastAPI modules...", file=sys.stderr, flush=True)
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,14 +16,14 @@ import uuid
 from datetime import datetime
 from contextlib import asynccontextmanager
 from langchain_core.messages.base import messages_to_dict
-
+print(f"[{time.time()}] Finished importing FastAPI modules.", file=sys.stderr, flush=True)
 from src.invoke_agent import process_question, invoke_agent 
 
 # Lifespan context manager for startup/shutdown
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Handle application startup and shutdown"""
-    print("🚀 Starting LangGraph Chat Agent API...")
+    print("🚀🚀🚀 Starting LangGraph Chat Agent API...")
     yield
     print("👋 Shutting down LangGraph Chat Agent API...")
 
@@ -30,7 +34,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
-
+print("👋 LangGraph Chat Agent API created")
 # Add CORS middleware for browser access
 app.add_middleware(
     CORSMiddleware,
@@ -39,6 +43,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+print("👋 LangGraph Chat Agent API middleware added")
 
 # Request/Response models
 class ChatRequest(BaseModel):
@@ -113,6 +118,7 @@ async def event_stream_generator(question: str, thread_id: str) -> AsyncGenerato
 # API Endpoints
 @app.get("/")
 async def root():
+    print("👋 Root endpoint called")
     """Root endpoint with API information"""
     return {
         "name": "LangGraph Chat Agent API",
