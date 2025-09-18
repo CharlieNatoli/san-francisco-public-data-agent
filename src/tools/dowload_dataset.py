@@ -28,9 +28,11 @@ def download_dataset(dataset_id: str):
     print(f"🍧 Reading dataset from GCS: {dataset_id}.json")
     data_json = storage_manager.read_json(f"{dataset_id}.json")
     print(f"🍧 Data JSON: {data_json[0:3]}")
-    json_buffer = io.BytesIO(json.dumps(data_json).encode())
-    print(f"🍧 JSON Buffer (just the start of the buffer): {json_buffer.read(100)}")
-    dataset = pd.read_json(json_buffer)
+    # json_buffer = io.BytesIO(json.dumps(data_json).encode())
+    # print(f"🍧 JSON Buffer (just the start of the buffer): {json_buffer.read(100)}")
+    json_string = json.dumps(data_json)
+    print(f"🍧 JSON String (just the start): {json_string[0:100]}")
+    dataset = pd.read_json(json_string)
     print(f"🍧 Dataset: {dataset.iloc[0:3]}")
     return {
         "summary": PandasDFSummarizer().summarize_df(dataset),
