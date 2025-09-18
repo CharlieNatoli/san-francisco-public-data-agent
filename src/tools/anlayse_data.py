@@ -22,12 +22,13 @@ def analyze_data(code: str,  config: RunnableConfig = None) -> str:
     """
     # Get the API connector from the configuration
     python_sandbox = None
-    print(f"IN TOOL: Config: {config['configurable']['python_sandbox']}")
-    if config and "configurable" in config:
+    if config and "configurable" in config and config["configurable"]:
         python_sandbox = config["configurable"].get("python_sandbox")
+        print(f"IN TOOL: Python sandbox available: {python_sandbox is not None}")
     
     if not python_sandbox:
-        return "Error: No python sandbox available. Make sure the agent session is properly configured. TOOL CONFIG: {config}"
+        # TODO: When Docker is not available, provide alternative code execution
+        return "Error: Python code execution is not available in this environment. The code execution sandbox requires Docker, which is not available in the current deployment environment."
     
     try: 
         # Make the API call
