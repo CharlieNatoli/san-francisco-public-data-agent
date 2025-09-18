@@ -122,8 +122,9 @@ class StorageManager:
             try: 
                 content = blob.download_as_text()
                 # logger.info(f"Read from GCS: gs://{self.bucket_name}/{blob_path}")
-                print(f"🪣 Read from GCS: {content}")
-                return json.loads(content)
+                content_json = json.loads(content)
+                print(f"🪣 Read from GCS: {content_json[0:3]}")
+                return content_json
             except NotFound:
                 raise FileNotFoundError(f"File not found in GCS: gs://{self.bucket_name}/{blob_path}")
         else:
