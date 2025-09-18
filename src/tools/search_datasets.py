@@ -5,6 +5,7 @@ import json
 from typing import Any, Dict, List
 
 from src.utils.sf_datasets_list import list_datasets_from_api_catalog
+from src.secrets import secrets_manager
 
 @tool
 def search_datasets(topic: str) -> str:
@@ -38,7 +39,10 @@ def search_datasets(topic: str) -> str:
         )
 
     # Call GPT-4o to exercise editorial judgment and return the 1-3 most relevant
-    model = init_chat_model("openai:gpt-4o")
+    model = init_chat_model(
+        "openai:gpt-4o",
+        api_key=secrets_manager.get_secret("OPENAI_API_KEY")
+        )
     instruction = (
         "You are re-ranking SF Open Data datasets for a user query. "
         "Carefully read the query and the 10 candidate datasets. "

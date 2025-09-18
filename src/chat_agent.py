@@ -14,7 +14,7 @@ from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
 from src.tools.anlayse_data import analyze_data
- 
+from src.secrets import secrets_manager
 
 from dotenv import load_dotenv 
 import os
@@ -23,9 +23,6 @@ if os.path.exists(".env"):
  
 # Get a list of all environment variable names (keys)
 env_variable_names = os.environ.keys()
-
-# Iterate and print each name 
-print("Environment variables: ", env_variable_names)
  
 ## Print the environment variable anmes and if they are set
 for name in env_variable_names:
@@ -47,7 +44,8 @@ class AgentState(TypedDict):
 def create_model_with_tools():
     """Create the language model with bound tools""" 
     model = init_chat_model(
-        "openai:gpt-4o"
+        "openai:gpt-4o",
+        api_key=secrets_manager.get_secret("OPENAI_API_KEY")
         )
  
     return model.bind_tools(TOOLS)
