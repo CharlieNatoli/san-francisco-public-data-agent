@@ -21,7 +21,7 @@ def download_dataset(dataset_id: str):
         The ID of the downloaded dataset.
     """
 
-    dataset_path = download_dataset_from_api(dataset_id)
+    download_dataset_from_api(dataset_id)
 
     storage_manager = StorageManager()
 
@@ -33,10 +33,10 @@ def download_dataset(dataset_id: str):
     json_string = json.dumps(data_json)
     print(f"🍧 JSON String (just the start): {json_string[0:100]}")
     dataset = pd.read_json(json_string)
-    print(f"🍧 Dataset: {dataset.iloc[0:3]}")
+    print(f"🍧 Dataset: {dataset.columns}, {dataset.shape}")
     return {
         "summary": PandasDFSummarizer().summarize_df(dataset),
-        "dataset_file_name": dataset_path.name
+        "dataset_file_name": f"{dataset_id}.json"
     }
 
 
