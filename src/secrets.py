@@ -5,13 +5,16 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+def get_environment():
+    return os.getenv('ENVIRONMENT', 'production')
+
 class SecretsManager:
     """
     Manages secrets for both local development and Cloud Run environments.
     """
     
     def __init__(self):
-        self.environment = os.getenv('ENVIRONMENT', 'production')
+        self.environment = get_environment()
         self.project_id = "data-analysis-agent-472416"  ## TODO - how to not hardcode this?
         
         if self.environment == 'production' and self.project_id:

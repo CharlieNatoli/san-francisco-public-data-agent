@@ -1,13 +1,14 @@
 import requests
-import json
-from pathlib import Path
+# import json
+# from pathlib import Path
+from src.storage_manager import StorageManager
 
 ## TODO - figure out more formal way to do file storage. 
 def download_dataset_from_api(dataset_id: str):
     
     # Resolve output directory inside the repo and ensure it exists
-    base_dir = Path(__file__).resolve().parents[2] / "data" / "sf_datasets"
-    outfile = base_dir / f"{dataset_id}.json"
+    # base_dir = Path(__file__).resolve().parents[2] / "data" / "sf_datasets"
+    # outfile = base_dir / f"{dataset_id}.json"
 
     # Construct the SODA API URL
     url = f"https://data.sfgov.org/resource/{dataset_id}.json"
@@ -31,9 +32,12 @@ def download_dataset_from_api(dataset_id: str):
         params["$offset"] += params["$limit"]
 
 
-    # Save to file
-    with open(outfile, "w", encoding="utf-8") as f:
-        json.dump(rows, f, ensure_ascii=False, indent=2)
+    storage_manager = StorageManager()
+    storage_manager.save_json(rows, dataset_id)
+
+    # # Save to file
+    # with open(outfile, "w", encoding="utf-8") as f:
+    #     json.dump(rows, f, ensure_ascii=False, indent=2)
     
-    return outfile
+    return dataset_id
  
