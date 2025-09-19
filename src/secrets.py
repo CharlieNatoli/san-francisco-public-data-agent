@@ -2,11 +2,13 @@ import os
 from typing import Optional
 from google.cloud import secretmanager
 import logging
+from dotenv import load_dotenv
 
+load_dotenv()
 logger = logging.getLogger(__name__)
 
 def get_environment():
-    return os.getenv('ENVIRONMENT', 'production')
+    return os.environ.get('ENVIRONMENT', 'production')
 
 class SecretsManager:
     """
