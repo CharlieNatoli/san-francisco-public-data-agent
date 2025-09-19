@@ -99,6 +99,7 @@ class SecurePythonSandbox:
         # Default to data folder using helper function
         if data_folder is None:
             data_folder = self._get_app_data_folder()
+        print(f"🤖 Data folder: {data_folder}")
         self.data_folder = os.path.abspath(data_folder)
         self.container = None
         self.socket = None
@@ -111,6 +112,7 @@ class SecurePythonSandbox:
             # We're in the main Docker container, need to use host path for volume mounting
             # Check if HOST_DATA_PATH environment variable is set
             host_data_path = secrets_manager.get_secret("HOST_DATA_PATH")
+            print(f"🤖 Host data path: {host_data_path}")
             if host_data_path:
                 return host_data_path
             else:

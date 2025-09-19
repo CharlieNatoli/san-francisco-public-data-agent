@@ -21,6 +21,7 @@ def analyze_data(code: str,  config: RunnableConfig = None) -> str:
         }
     """
     # Get the API connector from the configuration
+    print(f"🤖  IN TOOL: Config: {config}")
     python_sandbox = None
     if config and "configurable" in config and config["configurable"]:
         python_sandbox = config["configurable"].get("python_sandbox")

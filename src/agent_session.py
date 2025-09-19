@@ -56,18 +56,23 @@ async def agent_session_async():
     # Options: Use a serverless function, WebAssembly sandbox, or restricted Python exec
     # if is_docker_available():
     try:
+        print("🤖 Initializing Python sandbox")
         from .code_execution.python_sandbox import SecurePythonSandbox
         python_sandbox = SecurePythonSandbox()
+        print("🤖 Python sandbox created")
+        print(f"🤖 Python sandbox: {python_sandbox}")
         python_sandbox.start_container()
+        print("🤖 Python sandbox initialized")
+        print(f"🤖 Python sandbox: {python_sandbox}")
     except Exception as e:
         print(f"Warning: Could not initialize Python sandbox: {e}")
         python_sandbox = None
     # else:
     #     print("Docker not available - running without Python sandbox")
     
-    # try:
-    #     app = create_agent_graph(python_sandbox=python_sandbox)
-    #     yield app
+    try:
+        app = create_agent_graph(python_sandbox=python_sandbox)
+        yield app
     finally:
         if python_sandbox:
             python_sandbox.stop_container()
