@@ -13,7 +13,6 @@ from langchain.chat_models import init_chat_model
 from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
-from src.tools.anlayse_data import analyze_data
 from src.secrets import secrets_manager
 
 from dotenv import load_dotenv 
@@ -28,7 +27,7 @@ env_variable_names = os.environ.keys()
 for name in env_variable_names:
     print("Environment variable: ", name, "is set: ", os.environ.get(name) is not None)
 
-TOOLS = [get_weather, search_datasets, download_dataset, analyze_data]
+TOOLS = [get_weather, search_datasets, download_dataset]
 
 # Constants
 MAX_STEPS = 8

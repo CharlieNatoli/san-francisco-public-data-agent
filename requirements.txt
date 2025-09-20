@@ -19,3 +19,4 @@ anthropic==0.67.0
 openai==1.104.2
 google-cloud-secret-manager==2.24.0
 google-cloud-storage==3.4.0
+google==3.0.0
