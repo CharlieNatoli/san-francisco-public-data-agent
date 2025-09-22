@@ -32,6 +32,11 @@ TOOLS = [get_weather, search_datasets, download_dataset]
 # Constants
 MAX_STEPS = 8
 
+# CRITICAL: Create a SINGLE shared memory saver instance
+# This persists across all requests within the same server session
+# It maintains conversation state for different thread_ids
+SHARED_MEMORY_SAVER = MemorySaver()
+
 class AgentState(TypedDict):
     """The state maintained throughout the agent's execution"""
     messages: Annotated[List[BaseMessage], add_messages]
@@ -202,8 +207,7 @@ def create_agent_graph():
     # Summarize always goes to END
     builder.add_edge("summarize", END)
     
-    # Compile with checkpointer for memory
-    memory = MemorySaver()
-    app = builder.compile(checkpointer=memory)
+    # Compile with SHARED checkpointer for memory persistence
+    app = builder.compile(checkpointer=SHARED_MEMORY_SAVER)
     
     return app

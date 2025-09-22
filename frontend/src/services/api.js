@@ -49,28 +49,3 @@ export const streamChat = async (question, threadId, onMessage, onError) => {
     onError(error);
   }
 };
-
-export const sendChat = async (question, threadId) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/agent_chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        question,
-        thread_id: threadId,
-        stream: false
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('API error:', error);
-    throw error;
-  }
-};

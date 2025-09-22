@@ -55,7 +55,7 @@ async def stream_answer(agent_app, initial_state, config):
 # Helper function to process a question
 async def process_question(question: str, thread_id: str = "default"):
     """
-    Process a user question through the agent.
+    Process a user question through the agent with conversation memory.
     
     Args:
         question: The user's question
@@ -65,13 +65,6 @@ async def process_question(question: str, thread_id: str = "default"):
         Flat message dictionaries with type, content, and metadata
     """
     agent_app = create_agent_graph()
-    # Create initial state
-    initial_state = {
-        "messages": [HumanMessage(content=question)],
-        "step_count": 0,
-        "should_continue": True,
-        "final_answer": None
-    }
     
     # Configuration with thread
     config = {
@@ -79,6 +72,37 @@ async def process_question(question: str, thread_id: str = "default"):
             "thread_id": thread_id
         }
     }
+    
+    # Try to get existing state from memory
+    try:
+        existing_state = await agent_app.aget_state(config)
+        if existing_state and existing_state.values:
+            # Append new question to existing messages
+            messages = existing_state.values.get("messages", [])
+            messages.append(HumanMessage(content=question))
+            initial_state = {
+                "messages": messages,
+                "step_count": 0,  # Reset step count for new question
+                "should_continue": True,
+                "final_answer": None
+            }
+        else:
+            # No existing state, create fresh
+            initial_state = {
+                "messages": [HumanMessage(content=question)],
+                "step_count": 0,
+                "should_continue": True,
+                "final_answer": None
+            }
+    except Exception as e:
+        print(f"Error retrieving state: {e}")
+        # If state retrieval fails, start fresh
+        initial_state = {
+            "messages": [HumanMessage(content=question)],
+            "step_count": 0,
+            "should_continue": True,
+            "final_answer": None
+        }
     
     async for event in stream_answer(agent_app, initial_state, config):
         yield event

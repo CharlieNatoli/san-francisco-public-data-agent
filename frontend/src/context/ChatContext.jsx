@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { v4 as uuidv4 } from 'uuid';
 
 const ChatContext = createContext();
 
@@ -14,7 +15,7 @@ export const ChatProvider = ({ children }) => {
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [threadId, setThreadId] = useState(null);
+  const [threadId, setThreadId] = useState(uuidv4());
 
   const addMessage = useCallback((message) => {
     setMessages(prev => [...prev, message]);
