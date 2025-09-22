@@ -1,6 +1,6 @@
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from typing import Dict, Any 
-from .agent_session import agent_session, agent_session_async
+from .chat_agent import create_agent_graph
 from .message_types import MessageType
 
 async def stream_answer(agent_app, initial_state, config):
@@ -64,25 +64,24 @@ async def process_question(question: str, thread_id: str = "default"):
     Yields:
         Flat message dictionaries with type, content, and metadata
     """
-    async with agent_session_async() as agent_app:
-        # Create initial state
-        initial_state = {
-            "messages": [HumanMessage(content=question)],
-            "step_count": 0,
-            "should_continue": True,
-            "final_answer": None
+    agent_app = create_agent_graph()
+    # Create initial state
+    initial_state = {
+        "messages": [HumanMessage(content=question)],
+        "step_count": 0,
+        "should_continue": True,
+        "final_answer": None
+    }
+    
+    # Configuration with thread
+    config = {
+        "configurable": {
+            "thread_id": thread_id
         }
-        
-        # Configuration with thread
-        config = {
-            "configurable": {
-                "thread_id": thread_id,
-                "python_sandbox": getattr(agent_app, '_python_sandbox', None)
-            }
-        }
-        
-        async for event in stream_answer(agent_app, initial_state, config):
-            yield event
+    }
+    
+    async for event in stream_answer(agent_app, initial_state, config):
+        yield event
 
 # Simple invoke function for non-streaming use
 def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
@@ -96,20 +95,19 @@ def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
     Returns:
         Complete agent state after processing
     """
-    with agent_session() as agent_app:
-        initial_state = {
-            "messages": [HumanMessage(content=question)],
-            "step_count": 0,
-            "should_continue": True,
-            "final_answer": None
+    agent_app = create_agent_graph()
+    initial_state = {
+        "messages": [HumanMessage(content=question)],
+        "step_count": 0,
+        "should_continue": True,
+        "final_answer": None
+    }
+    
+    config = {
+        "configurable": {
+            "thread_id": thread_id
         }
-        
-        config = {
-            "configurable": {
-                "thread_id": thread_id,
-                "python_sandbox": getattr(agent_app, '_python_sandbox', None)
-            }
-        }
-        
-        result = agent_app.invoke(initial_state, config)
-        return result
+    }
+    
+    result = agent_app.invoke(initial_state, config)
+    return result

@@ -170,12 +170,9 @@ def more_tools_or_summarize(state: AgentState) -> Literal["tools", "agent", "sum
     return "agent" if should_continue else "summarize"
 
 # Build the graph
-def create_agent_graph(python_sandbox=None):
+def create_agent_graph():
     """
     Creates and compiles the LangGraph agent.
-    
-    Args:
-        python_sandbox: Optional python sandbox to be passed through configuration
     """
     # Create the graph
     builder = StateGraph(AgentState)
@@ -208,9 +205,5 @@ def create_agent_graph(python_sandbox=None):
     # Compile with checkpointer for memory
     memory = MemorySaver()
     app = builder.compile(checkpointer=memory)
-    
-    # Store the API connector for access in tools
-    if python_sandbox:
-        app._python_sandbox = python_sandbox
     
     return app
