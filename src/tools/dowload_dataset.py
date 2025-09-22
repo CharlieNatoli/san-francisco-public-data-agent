@@ -55,10 +55,12 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
         "n_columns": len(dataset.columns), 
         "columns": dataset.columns.tolist(),
         "dataset_file_name": f"{dataset_id}.json",
+        "dataset_name": dataset_name,
         "database_status": db_status, 
         "sql_ready": True if thread_id else False,
         "usage_hint": f"You can now query this data using SQL. For example: 'SELECT * FROM {dataset_name} LIMIT 10'",
-        "shape": f"{len(dataset)} rows × {len(dataset.columns)} columns"
+        "shape": f"{len(dataset)} rows × {len(dataset.columns)} columns",
+        "toolDisplayQuery": f"SELECT * FROM {dataset_name}" if thread_id else None
     }
 
 

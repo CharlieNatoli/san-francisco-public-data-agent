@@ -70,6 +70,13 @@ class ChatRequest(BaseModel):
     question: str = Field(..., description="The user's question")
     thread_id: Optional[str] = Field(None, description="Thread ID for conversation continuity")
 
+class DatabaseQueryRequest(BaseModel):
+    """Request model for database query endpoint"""
+    query: str = Field(..., description="SQL query to execute")
+    thread_id: str = Field(..., description="Thread ID for the session database")
+    offset: int = Field(0, description="Number of rows to skip for pagination")
+    limit: int = Field(10, description="Maximum number of rows to return")
+
 
 # SSE helper function
 def format_sse(data: Dict[str, Any], event: Optional[str] = None) -> str:
@@ -170,3 +177,52 @@ async def agent_chat(request: ChatRequest):
             "X-Thread-ID": thread_id
         }
     )
+
+@app.post("/query_database")
+async def query_database(request: DatabaseQueryRequest):
+    """
+    Execute a SQL query on the session-specific database with pagination support.
+    Used by frontend components to display table data.
+    """
+    from src.database import TemporaryDatabaseHandler
+    
+    try:
+        # Get the database handler for this session
+        db_handler = TemporaryDatabaseHandler.get_or_create(request.thread_id)
+        
+        # Add LIMIT and OFFSET to the query for pagination
+        paginated_query = f"{request.query} LIMIT {request.limit} OFFSET {request.offset}"
+        
+        # Execute the query
+        results = db_handler.query_data(paginated_query)
+        
+        # If it's an error message (string), return error
+        if isinstance(results, str):
+            return {
+                "success": False,
+                "error": results,
+                "data": [],
+                "total_count": 0
+            }
+        
+        # Get total count for pagination (without LIMIT/OFFSET)
+        count_query = f"SELECT COUNT(*) as total FROM ({request.query}) as subquery"
+        count_result = db_handler.query_data(count_query)
+        total_count = count_result[0]["total"] if count_result and len(count_result) > 0 else len(results)
+        
+        return {
+            "success": True,
+            "data": results,
+            "total_count": total_count,
+            "offset": request.offset,
+            "limit": request.limit,
+            "has_more": (request.offset + len(results)) < total_count
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "data": [],
+            "total_count": 0
+        }

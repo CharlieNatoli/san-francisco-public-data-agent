@@ -44,14 +44,20 @@ def query_session_database(query: str, state: Annotated[dict, InjectedState]) ->
         if isinstance(results, str):
             return results
         
-        # Format results for display
+        # Format results for display and include toolDisplayQuery for frontend tables
+        response = {
+            "results": results,
+            "toolDisplayQuery": query,
+            "row_count": len(results)
+        }
+        
         if len(results) == 0:
-            return "Query executed successfully but returned no results."
+            response["message"] = "Query executed successfully but returned no results."
         elif len(results) > 20:
-            # Truncate very large results
-            return results[:20] + [{"note": f"Results truncated. Showing first 20 of {len(results)} rows."}]
-        else:
-            return results
+            response["message"] = f"Results truncated. Showing first 20 of {len(results)} rows."
+            response["results"] = results[:20]
+            
+        return response
             
     except Exception as e:
         error_msg = f"Database query error: {str(e)}"

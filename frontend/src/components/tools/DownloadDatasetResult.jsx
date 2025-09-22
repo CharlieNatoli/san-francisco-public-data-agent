@@ -1,17 +1,35 @@
 import React, { useState } from 'react';
+import TableResultView from '../shared/TableResultView';
 
 const DownloadDatasetResult = ({ content, toolName }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   
-  // Parse the content to extract summary and data
+  // Parse the content to extract summary, data, and check for toolDisplayQuery
   let summary = '';
   let fullData = null;
+  let toolDisplayQuery = null;
+  let datasetName = null;
+  let rowCount = null;
   
   try {
     const parsed = typeof content === 'string' ? JSON.parse(content) : content;
     if (parsed && typeof parsed === 'object') {
       summary = parsed.summary || '';
       fullData = parsed.data || parsed;
+      toolDisplayQuery = parsed.toolDisplayQuery;
+      datasetName = parsed.dataset_name || 'Dataset';
+      rowCount = parsed.n_rows;
+      
+      // If we have toolDisplayQuery, use TableResultView
+      if (toolDisplayQuery) {
+        return (
+          <TableResultView 
+            toolDisplayQuery={toolDisplayQuery}
+            title={`${datasetName} Dataset${rowCount ? ` (${rowCount} rows)` : ''}`}
+            icon="📥"
+          />
+        );
+      }
     } else {
       summary = content;
       fullData = content;
