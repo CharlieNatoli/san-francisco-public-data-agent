@@ -35,7 +35,8 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
 
 
     print(f"🍧 Dataset: {dataset.columns}, {dataset.shape}")
-    print("🍧 Data JSON: {data_json[0:3]}")
+
+    print(f"🍧 Data JSON: {data_json[0:3]}")
     
     # Use dataset_id as table name (replace hyphens with underscores for SQL compatibility) 
     # Save to session database
@@ -49,8 +50,10 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
         db_status = "⚠️ No thread_id provided - data not saved to session database"
     print(db_status)
     
-    return {
-        "summary": PandasDFSummarizer().summarize_df(dataset),
+    return { 
+        "n_rows": len(dataset),
+        "n_columns": len(dataset.columns),
+        "sample_data": dataset.head(3).to_dict(orient="records"),
         "dataset_file_name": f"{dataset_id}.json",
         "database_status": db_status, 
         "sql_ready": True if thread_id else False,

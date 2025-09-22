@@ -36,7 +36,7 @@ TOOLS = [
 ]
 
 # Constants
-MAX_STEPS = 8
+MAX_STEPS = 30
 
 # CRITICAL: Create a SINGLE shared memory saver instance
 # This persists across all requests within the same server session

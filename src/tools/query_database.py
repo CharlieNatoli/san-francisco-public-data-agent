@@ -47,51 +47,14 @@ def query_session_database(query: str, state: Annotated[dict, InjectedState]) ->
         # Format results for display
         if len(results) == 0:
             return "Query executed successfully but returned no results."
-        elif len(results) > 100:
+        elif len(results) > 20:
             # Truncate very large results
-            return results[:100] + [{"note": f"Results truncated. Showing first 100 of {len(results)} rows."}]
+            return results[:20] + [{"note": f"Results truncated. Showing first 20 of {len(results)} rows."}]
         else:
             return results
             
     except Exception as e:
         error_msg = f"Database query error: {str(e)}"
-        logger.error(error_msg)
-        return error_msg
-
-
-def save_data_to_database_deprecated(data: List[Dict], table_name: str, thread_id: str) -> str:
-    """
-    Save data to a table in the session-specific database.
-    
-    This tool allows you to store data in the session database for later analysis.
-    The data will replace any existing table with the same name.
-    
-    Args:
-        data: List of dictionaries containing the data to save
-        table_name: Name of the table to create/replace
-        thread_id: The thread ID for the current session
-        
-    Returns:
-        Success or error message
-        
-    Example:
-        data = [{"name": "Alice", "age": 30}, {"name": "Bob", "age": 25}]
-        table_name = "users"
-    """
-    try:
-        # Get or create the database handler for this session
-        db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
-        
-        # Write the data
-        success = db_handler.write_data(data, table_name)
-        
-        if success:
-            return f"Successfully saved {len(data)} rows to table '{table_name}'"
-        else:
-            return f"Failed to save data to table '{table_name}'"
-            
-    except Exception as e:
-        error_msg = f"Error saving data: {str(e)}"
         logger.error(error_msg)
         return error_msg
 
@@ -109,9 +72,10 @@ def store_downloaded_data(json_data: Union[List[Dict], Dict], table_name: str, t
     Returns:
         True if successful, False otherwise
     """
-    try:
-        db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
-        return db_handler.write_data(json_data, table_name)
-    except Exception as e:
-        logger.error(f"Error storing downloaded data: {e}")
-        return False
+    # try:
+    db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
+    print(f"DB Handler initialized")
+    return db_handler.write_data(json_data, table_name)
+    # except Exception as e:
+    #     logger.error(f"Error storing downloaded data: {e}")
+    #     return False

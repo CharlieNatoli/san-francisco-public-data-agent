@@ -85,14 +85,19 @@ class PandasDFSummarizer:
         return parsed if frac >= self.date_parse_frac else None 
     # ---------- BASE STATS ----------
 
-    def _base_stats(self, s: pd.Series, n: int) -> Dict[str, Any]:
-        nonnull = s.notna().sum()
-        null_pct = (1 - nonnull / n) if n else np.nan
+    def _base_stats(self, s: pd.Series, n: int) -> Dict[str, Any]: 
         try:
+
+            nonnull = s.notna().sum()
+            null_pct = (1 - nonnull / n) if n else np.nan
             nunique = s.astype(str).nunique(dropna=True) 
         except Exception as e:
-            print("ERROR", e)
-            nunique = None  
+            print("ERROR", e) 
+            return {
+                "column": s.name,
+                "non_null%": np.nan,
+                "n_unique": np.nan,
+            }
         return {
             "column": s.name,
             # "dtype": str(s.dtype),
