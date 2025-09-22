@@ -2,6 +2,7 @@ import React from 'react';
 import DataAnalysisCall from './tools/DataAnalysisCall';
 import DownloadDatasetCall from './tools/DownloadDatasetCall';
 import SearchDatasetCall from './tools/SearchDatasetCall';
+import QueryDatabaseCall from './tools/QueryDatabaseCall';
 import GenericToolCall from './tools/GenericToolCall';
 
 const ToolCall = ({ content, toolName }) => {
@@ -16,6 +17,9 @@ const ToolCall = ({ content, toolName }) => {
     
     case 'search_datasets':
       return <SearchDatasetCall content={content} toolName={toolName} />;
+    
+    case 'query_session_database':
+      return <QueryDatabaseCall content={content} toolName={toolName} />;
     
     default:
       return <GenericToolCall content={content} toolName={toolName} />;

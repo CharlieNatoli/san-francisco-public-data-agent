@@ -141,6 +141,31 @@ This creates optimized static files in `frontend/dist/` ready for deployment to 
 3. Ask questions about San Francisco public data
 4. The agent will stream responses with data analysis insights
 
+## Deployment
+
+### Deploy to Google Cloud
+
+Use the included deployment script to deploy the application to Google Cloud Run:
+
+```bash
+# Make the script executable (first time only)
+chmod +x deploy_to_google.sh
+
+# Run the deployment
+./deploy_to_google.sh
+```
+
+This script will:
+1. Build the Docker image locally
+2. Push the image to Google Container Registry
+3. Deploy the service to Cloud Run (us-west1 region)
+4. Test the deployment with a sample request
+
+**Prerequisites:**
+- Google Cloud SDK (`gcloud`) installed and configured
+- Docker installed and running
+- Proper permissions for GCR and Cloud Run in your GCP project
+
 ## Features
 
 - Real-time streaming responses using Server-Sent Events (SSE)

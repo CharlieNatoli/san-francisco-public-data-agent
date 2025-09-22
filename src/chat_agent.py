@@ -86,7 +86,7 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
     Instructions:
     - If there are recent tool outputs, briefly explain what was found
     - If more information is needed, explain what you'll do next and call the appropriate tool
-    - If you can provide a complete answer, format it as "ANSWERED: <answer>"
+    - If you have resolved the user's question or request, format it as "ANSWERED: <answer>"
     - Always provide clear explanations of your reasoning and actions
     - When you download a dataset, it's automatically available for SQL queries using the table name shown
     - You can analyze downloaded data using SQL queries with the query_session_database tool

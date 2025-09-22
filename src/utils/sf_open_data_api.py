@@ -1,5 +1,5 @@
 import requests
-from src.storage_manager import StorageManager
+# from src.storage_manager import StorageManager
 
 ## TODO - figure out more formal way to do file storage. 
 def download_dataset_from_api(dataset_id: str):
@@ -28,8 +28,8 @@ def download_dataset_from_api(dataset_id: str):
         params["$offset"] += params["$limit"]
 
 
-    storage_manager = StorageManager()
-    storage_manager.save_json(rows, dataset_id)
+    # storage_manager = StorageManager()
+    # storage_manager.save_json(rows, dataset_id)
 
-    return dataset_id
+    return dataset_id, rows
  
