@@ -84,7 +84,8 @@ async def process_question(question: str, thread_id: str = "default"):
                 "messages": messages,
                 "step_count": 0,  # Reset step count for new question
                 "should_continue": True,
-                "final_answer": None
+                "final_answer": None,
+                "thread_id": thread_id  # Pass thread_id for database tools
             }
         else:
             # No existing state, create fresh
@@ -92,7 +93,8 @@ async def process_question(question: str, thread_id: str = "default"):
                 "messages": [HumanMessage(content=question)],
                 "step_count": 0,
                 "should_continue": True,
-                "final_answer": None
+                "final_answer": None,
+                "thread_id": thread_id  # Pass thread_id for database tools
             }
     except Exception as e:
         print(f"Error retrieving state: {e}")
@@ -101,7 +103,8 @@ async def process_question(question: str, thread_id: str = "default"):
             "messages": [HumanMessage(content=question)],
             "step_count": 0,
             "should_continue": True,
-            "final_answer": None
+            "final_answer": None,
+            "thread_id": thread_id  # Pass thread_id for database tools
         }
     
     async for event in stream_answer(agent_app, initial_state, config):

@@ -13,6 +13,7 @@ from langchain.chat_models import init_chat_model
 from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
+from src.tools.query_database import query_session_database
 from src.secrets import secrets_manager
 
 from dotenv import load_dotenv 
@@ -27,7 +28,12 @@ env_variable_names = os.environ.keys()
 for name in env_variable_names:
     print("Environment variable: ", name, "is set: ", os.environ.get(name) is not None)
 
-TOOLS = [get_weather, search_datasets, download_dataset]
+TOOLS = [
+    get_weather, 
+    search_datasets, 
+    download_dataset,
+    query_session_database
+]
 
 # Constants
 MAX_STEPS = 8
@@ -43,6 +49,7 @@ class AgentState(TypedDict):
     step_count: int
     should_continue: bool
     final_answer: str | None
+    thread_id: str  # Added to pass thread_id to tools
 
 # Initialize the model with tools
 def create_model_with_tools():
@@ -81,6 +88,8 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
     - If more information is needed, explain what you'll do next and call the appropriate tool
     - If you can provide a complete answer, format it as "ANSWERED: <answer>"
     - Always provide clear explanations of your reasoning and actions
+    - When you download a dataset, it's automatically available for SQL queries using the table name shown
+    - You can analyze downloaded data using SQL queries with the query_session_database tool
     
     Steps used so far: {step_count}/{MAX_STEPS}
     """
@@ -113,14 +122,16 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
 def tool_node(state: AgentState, config: RunnableConfig) -> Dict:
     """
     Execute tool calls and return results.
+    Tools that need thread_id access it via InjectedState annotation.
     """
     messages = state["messages"]
     
     # Create ToolNode with our tools
+    # The ToolNode will automatically inject the state for tools with InjectedState annotation
     tool_executor = ToolNode(TOOLS)
     
-    # Execute tools
-    tool_result = tool_executor.invoke({"messages": messages}, config)
+    # Execute tools - pass the full state so InjectedState can access it
+    tool_result = tool_executor.invoke({"messages": messages, **state}, config)
     
     return {
         "messages": tool_result["messages"],

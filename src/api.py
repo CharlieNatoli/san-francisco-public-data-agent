@@ -18,7 +18,32 @@ from src.invoke_agent import process_question
 async def lifespan(app: FastAPI):
     """Handle application startup and shutdown"""
     print("🚀🚀🚀 Starting LangGraph Chat Agent API...")
+    
+    # Start background cleanup task for temporary databases
+    from src.database import TemporaryDatabaseHandler
+    
+    async def cleanup_task():
+        """Periodically clean up old database sessions"""
+        while True:
+            await asyncio.sleep(3600)  # Run every hour
+            try:
+                await TemporaryDatabaseHandler.cleanup_old_sessions(max_age_hours=24)
+                print(f"🛢️ [{datetime.now()}] Database cleanup task completed")
+            except Exception as e:
+                print(f"🛢️ [{datetime.now()}] Database cleanup error: {e}")
+    
+    # Create the cleanup task
+    cleanup_task_handle = asyncio.create_task(cleanup_task())
+    
     yield
+    
+    # Cancel cleanup task on shutdown
+    cleanup_task_handle.cancel()
+    try:
+        await cleanup_task_handle
+    except asyncio.CancelledError:
+        pass
+    
     print("👋 Shutting down LangGraph Chat Agent API...")
 
 # Create FastAPI app
