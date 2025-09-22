@@ -82,32 +82,3 @@ async def process_question(question: str, thread_id: str = "default"):
     
     async for event in stream_answer(agent_app, initial_state, config):
         yield event
-
-# Simple invoke function for non-streaming use
-def invoke_agent(question: str, thread_id: str = "default") -> Dict[str, Any]:
-    """
-    Invoke the agent synchronously and return the complete result.
-    
-    Args:
-        question: The user's question
-        thread_id: Thread ID for conversation continuity
-        
-    Returns:
-        Complete agent state after processing
-    """
-    agent_app = create_agent_graph()
-    initial_state = {
-        "messages": [HumanMessage(content=question)],
-        "step_count": 0,
-        "should_continue": True,
-        "final_answer": None
-    }
-    
-    config = {
-        "configurable": {
-            "thread_id": thread_id
-        }
-    }
-    
-    result = agent_app.invoke(initial_state, config)
-    return result

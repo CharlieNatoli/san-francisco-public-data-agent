@@ -11,8 +11,7 @@ import asyncio
 import uuid
 from datetime import datetime
 from contextlib import asynccontextmanager
-from langchain_core.messages.base import messages_to_dict
-from src.invoke_agent import process_question, invoke_agent 
+from src.invoke_agent import process_question 
 
 # Lifespan context manager for startup/shutdown
 @asynccontextmanager
@@ -45,13 +44,7 @@ class ChatRequest(BaseModel):
     """Request model for chat endpoint"""
     question: str = Field(..., description="The user's question")
     thread_id: Optional[str] = Field(None, description="Thread ID for conversation continuity")
-    stream: bool = Field(True, description="Whether to stream the response")
 
-class ChatResponse(BaseModel):
-    """Response model for non-streaming chat"""
-    messages: list[Dict[str, Any]]
-    final_answer: Optional[str]
-    thread_id: str
 
 # SSE helper function
 def format_sse(data: Dict[str, Any], event: Optional[str] = None) -> str:
@@ -118,7 +111,7 @@ async def root():
         "name": "LangGraph Chat Agent API",
         "version": "1.0.0",
         "endpoints": {
-            "/agent_chat": "POST - Main chat endpoint (streaming/non-streaming)",
+            "/agent_chat": "POST - Main chat endpoint (streaming)",
             "/health": "GET - Health check",
             "/playground": "GET - Interactive playground",
             "/docs": "GET - Interactive API documentation"
@@ -136,34 +129,19 @@ async def health_check():
 @app.post("/agent_chat")
 async def agent_chat(request: ChatRequest):
     """
-    Main chat endpoint that can return either streaming or non-streaming responses.
-    
-    For streaming: Returns Server-Sent Events
-    For non-streaming: Returns complete JSON response
+    Main chat endpoint that returns streaming responses via Server-Sent Events.
     """
     # Generate thread_id if not provided
     thread_id = request.thread_id or str(uuid.uuid4())
     
-    if request.stream:
-        # Return streaming response with SSE
-        return StreamingResponse(
-            event_stream_generator(request.question, thread_id),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",  # Disable Nginx buffering
-                "X-Thread-ID": thread_id
-            }
-        )
-    else:
-        # Return non-streaming response
-        try:
-            result = invoke_agent(request.question, thread_id)
-            return ChatResponse(
-                messages=messages_to_dict(result.get("messages", [])),
-                final_answer=result.get("final_answer"),
-                thread_id=thread_id
-            )
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+    # Return streaming response with SSE
+    return StreamingResponse(
+        event_stream_generator(request.question, thread_id),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",  # Disable Nginx buffering
+            "X-Thread-ID": thread_id
+        }
+    )
