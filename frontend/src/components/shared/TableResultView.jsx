@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useChatContext } from '../../context/ChatContext';
 
+const MIN_COL_WIDTH_PX = 160;
+
 const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“Š" }) => {
   const { threadId } = useChatContext();
   const [data, setData] = useState([]);
@@ -149,6 +151,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
 
   // Get columns from the first row
   const columns = Object.keys(data[0]);
+  const tableMinWidth = columns.length * MIN_COL_WIDTH_PX;
 
   return (
     <div className="message-element tool-result">
@@ -174,7 +177,9 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
         <div style={{ overflow: 'auto', maxHeight: '400px' }}>
           <table style={{
             width: '100%',
+            minWidth: `${tableMinWidth}px`,
             borderCollapse: 'collapse',
+            tableLayout: 'fixed',
             fontSize: '13px'
           }}>
             <thead>
@@ -188,7 +193,12 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
                     color: '#24292e',
                     position: 'sticky',
                     top: 0,
-                    backgroundColor: '#f6f8fa'
+                    backgroundColor: '#f6f8fa',
+                    width: `${MIN_COL_WIDTH_PX}px`,
+                    minWidth: `${MIN_COL_WIDTH_PX}px`,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis'
                   }}>
                     {column}
                   </th>
@@ -205,7 +215,8 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
                       padding: '12px 16px',
                       color: '#24292e',
                       verticalAlign: 'top',
-                      maxWidth: '200px',
+                      width: `${MIN_COL_WIDTH_PX}px`,
+                      minWidth: `${MIN_COL_WIDTH_PX}px`,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap'
