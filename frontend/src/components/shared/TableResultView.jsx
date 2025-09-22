@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useChatContext } from '../../context/ChatContext';
 
 const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“Š" }) => {
-  const { currentThreadId } = useChatContext();
+  const { threadId } = useChatContext();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -13,7 +13,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
   const ROWS_PER_PAGE = 10;
 
   const fetchData = async (offset = 0) => {
-    if (!toolDisplayQuery || !currentThreadId) {
+    if (!toolDisplayQuery || !threadId) {
       // specify which is missing
       if (!toolDisplayQuery) {
         setError("Missing query");
@@ -33,7 +33,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
         },
         body: JSON.stringify({
           query: toolDisplayQuery,
-          thread_id: currentThreadId,
+          thread_id: threadId,
           offset: offset,
           limit: ROWS_PER_PAGE
         })
@@ -60,7 +60,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
 
   useEffect(() => {
     fetchData(currentPage * ROWS_PER_PAGE);
-  }, [toolDisplayQuery, currentThreadId, currentPage]);
+  }, [toolDisplayQuery, threadId, currentPage]);
 
   const handlePreviousPage = () => {
     if (currentPage > 0) {
