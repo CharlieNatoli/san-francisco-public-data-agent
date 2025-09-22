@@ -166,7 +166,10 @@ class TemporaryDatabaseHandler:
             
             # Convert to DataFrame for easy SQL writing
             df = pd.DataFrame(json_data)
-            
+
+            # TODO - handle dates better            
+
+            print(f"🐈 df: {df.columns}")
             # Write to SQLite (replace existing table)
             df.to_sql(table_name, self.conn, if_exists='replace', index=False)
             

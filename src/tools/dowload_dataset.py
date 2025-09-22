@@ -52,8 +52,8 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
     
     return { 
         "n_rows": len(dataset),
-        "n_columns": len(dataset.columns),
-        "sample_data": dataset.head(3).to_dict(orient="records"),
+        "n_columns": len(dataset.columns), 
+        "columns": dataset.columns.tolist(),
         "dataset_file_name": f"{dataset_id}.json",
         "database_status": db_status, 
         "sql_ready": True if thread_id else False,
