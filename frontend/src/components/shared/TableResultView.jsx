@@ -28,7 +28,8 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/query_database', {
+      const API_BASE_URL = window._env_?.API_BASE_URL || 'http://localhost:8080';
+      const response = await fetch(`${API_BASE_URL}/query_database`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

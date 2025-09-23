@@ -9,6 +9,7 @@ from typing import Dict, Any, Optional, AsyncGenerator
 import json
 import asyncio
 import uuid
+import os
 from datetime import datetime
 from contextlib import asynccontextmanager
 from src.invoke_agent import process_question 
@@ -55,11 +56,15 @@ app = FastAPI(
 )
 
 # Add CORS middleware for browser access
+# Get allowed origins from environment variable, fallback to localhost for development
+allowed_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+allowed_origins = [origin.strip() for origin in allowed_origins if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify actual origins
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 

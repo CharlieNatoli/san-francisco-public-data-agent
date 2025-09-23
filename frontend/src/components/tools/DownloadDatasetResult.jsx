@@ -12,14 +12,21 @@ const DownloadDatasetResult = ({ content, toolName }) => {
   let rowCount = null;
   
   try {
+
+    console.log("🍧 DownloadDatasetResult content: ", content);
+    console.log("🍧 DownloadDatasetResult typeof content: ", typeof content);
     const parsed = typeof content === 'string' ? JSON.parse(content) : content;
+    console.log("🍧 DownloadDatasetResult parsed: ", parsed);
     if (parsed && typeof parsed === 'object') {
       summary = parsed.summary || '';
       fullData = parsed.data || parsed;
       toolDisplayQuery = parsed.toolDisplayQuery;
       datasetName = parsed.dataset_name || 'Dataset';
       rowCount = parsed.n_rows;
-      
+      console.log("🍧 DownloadDatasetResult toolDisplayQuery: ", toolDisplayQuery);
+      console.log("🍧 DownloadDatasetResult datasetName: ", datasetName);
+      console.log("🍧 DownloadDatasetResult rowCount: ", rowCount);
+
       // If we have toolDisplayQuery, use TableResultView
       if (toolDisplayQuery) {
         return (
@@ -35,6 +42,9 @@ const DownloadDatasetResult = ({ content, toolName }) => {
       fullData = content;
     }
   } catch (error) {
+
+    console.log("🍧 DownloadDatasetResult error: ", error);
+    console.log("🍧 DownloadDatasetResult toolDisplayQuery: ", toolDisplayQuery);
     summary = content;
     fullData = content;
   }
