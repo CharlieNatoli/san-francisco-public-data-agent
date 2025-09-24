@@ -193,10 +193,14 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
 
     Remember: The user has already seen all query results and reasoning steps, so focus on synthesizing insights rather than repeating raw data.
     """
+
+
     
     summary_messages =   [SystemMessage(content=summary_prompt)] + messages + [AIMessage(content="HTML SUMMARY:")]
     model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(summary_messages, config)
+
+    print(f"🥭 Summary response: {response}")
     
     return {
         "messages": [response],
