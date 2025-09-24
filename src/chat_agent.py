@@ -80,33 +80,40 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
         }
     
     # Single unified prompt for all situations
-    agent_prompt = f"""
-    Analyze the conversation and decide the next step.
-    
-    Instructions:
-    - If there are recent tool outputs, briefly explain what was found
-    - If more information is needed, explain what you'll do next and call the appropriate tool
-    - If you have resolved the user's question or request, format it as "ANSWERED: <answer>"
-    - Always provide clear explanations of your reasoning and actions
-    - When you download a dataset, it's automatically available for SQL queries using the table name shown
-    - You can analyze downloaded data using SQL queries with the query_session_database tool
-    
-    Steps used so far: {step_count}/{MAX_STEPS}
+    agent_prompt = """
+
+    In the reasoning section, do the following:
+    - Remind yourself of the ultimate goal of the user's question or request, what has been done so far, and what is still needed to achieve the goal.
+    - If there are recent tool outputs, briefly explain what was found.
+    - If more information is needed, explain what you'll do next and call the appropriate tool.
+    - Describe your reasoning in detail so the user can follow along.
+
+    Fromatting (IMPORTANT):
+    - If you have resolved the user's question or request, format it as "REASONING: <reasoning> \nQUESTION ANSWERED: TRUE",
+    - If you have not resolved the user's question or request, format it as "REASONING: <reasoning> \n sQUESTION ANSWERED: FALSE"
     """
 
-    messages_with_guidance = messages + [SystemMessage(content=agent_prompt)]
+    messages_with_guidance = [SystemMessage(content=agent_prompt)] +  messages + [AIMessage(content="REASONING:")]
 
     model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(messages_with_guidance, config)
 
-    has_answered = "ANSWERED:" in response.content
+    print(f"🍧 AgentState response: {response}")
+
+    has_answered = "QUESTION ANSWERED: TRUE" in response.content[0]['text']
+
+    ## handle the case where the response is just the reasoning
+    if "QUESTION ANSWERED: " in response.content[0]['text']:
+        response_to_return = response.content[0]['text'].strip().split("QUESTION ANSWERED: ")[0].strip()
+    else:   
+        response_to_return = response.content[0]['text'] 
     
     # Handle the case where response has both content and tool_calls
     # Split into separate messages for cleaner streaming
     if response.content and getattr(response, 'tool_calls', None):
         return {
             "messages": [
-                AIMessage(content=response.content),  # Thinking/explanation
+                AIMessage(content=response_to_return),  # Thinking/explanation
                 AIMessage(content="", tool_calls=response.tool_calls)  # Tool call
             ],
             "step_count": step_count + 1,
@@ -114,7 +121,7 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
         }
     else:
         return {
-            "messages": [response],
+            "messages": [AIMessage(content=response_to_return)],
             "step_count": step_count + 1,
             "should_continue": not has_answered
         }
