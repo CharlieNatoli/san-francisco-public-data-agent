@@ -15,6 +15,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
   const ROWS_PER_PAGE = 10;
 
   const fetchData = async (offset = 0) => {
+
     if (!toolDisplayQuery || !threadId) {
       // specify which is missing
       if (!toolDisplayQuery) {

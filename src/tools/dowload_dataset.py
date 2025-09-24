@@ -1,10 +1,72 @@
 import pandas as pd 
 from typing import Annotated
+import re
 
 from src.utils.sf_open_data_api import download_dataset_from_api
 from langchain.tools import tool
 from langgraph.prebuilt import InjectedState
 from src.utils.summarize_dataset import PandasDFSummarizer 
+
+## TODO - is this needed?
+def detect_and_parse_dates(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Detect columns that contain date strings and convert them to datetime objects.
+    This ensures proper storage in SQLite and enables date-based SQL operations.
+    
+    Args:
+        df: Input DataFrame with potential date columns as strings
+        
+    Returns:
+        DataFrame with date columns converted to datetime type
+    """
+    df_copy = df.copy()
+    
+    # Common date patterns to check
+    date_patterns = [
+        r'\d{4}-\d{2}-\d{2}',  # YYYY-MM-DD
+        r'\d{2}/\d{2}/\d{4}',  # MM/DD/YYYY
+        r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}',  # ISO format with time
+    ]
+    
+    for col in df_copy.columns:
+        # Skip if column is already datetime
+        if pd.api.types.is_datetime64_any_dtype(df_copy[col]):
+            continue
+            
+        # Skip if column has no data
+        if df_copy[col].isna().all():
+            continue
+            
+        # Get a sample of non-null values
+        sample = df_copy[col].dropna().head(10).astype(str)
+        
+        # Check if sample values match date patterns
+        is_date_like = False
+        for pattern in date_patterns:
+            if sample.str.match(pattern).any():
+                is_date_like = True
+                break
+        
+        # Try to parse as datetime if it looks like dates
+        if is_date_like:
+            try:
+                # Use pandas to_datetime with infer_datetime_format for flexibility
+                # This handles ISO format like "2004-05-05T00:00:00.000" well
+                df_copy[col] = pd.to_datetime(df_copy[col], infer_datetime_format=True, errors='coerce')
+                
+                # Check if parsing was successful (at least 50% non-null)
+                if df_copy[col].notna().sum() / len(df_copy) > 0.5:
+                    print(f"  📅 Parsed date column: {col}")
+                else:
+                    # Revert if parsing failed for too many values
+                    df_copy[col] = df[col]
+                    
+            except Exception as e:
+                # If parsing fails, keep original
+                print(f"  ⚠️ Could not parse {col} as date: {e}")
+                df_copy[col] = df[col]
+    
+    return df_copy
 
 
 @tool
@@ -32,17 +94,28 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
     dataset_id, data_json = download_dataset_from_api(dataset_id)
 
     dataset = pd.DataFrame(data_json)
-
+    
+    # Parse date columns for better SQLite compatibility
+    print(f"🔍 Detecting and parsing date columns...")
+    dataset = detect_and_parse_dates(dataset)
 
     print(f"🍧 Dataset: {dataset.columns}, {dataset.shape}")
 
     print(f"🍧 Data JSON: {data_json[0:3]}")
     
+    # Convert DataFrame back to dict for storage (with parsed dates)
+    # Convert datetime columns to ISO format strings for SQLite compatibility
+    for col in dataset.columns:
+        if pd.api.types.is_datetime64_any_dtype(dataset[col]):
+            dataset[col] = dataset[col].dt.strftime('%Y-%m-%d %H:%M:%S').where(dataset[col].notna(), None)
+    
+    parsed_data_json = dataset.to_dict('records')
+    
     # Use dataset_id as table name (replace hyphens with underscores for SQL compatibility) 
     # Save to session database
     db_status = "Failed to save data to session database"
     if thread_id:
-        if store_downloaded_data(data_json, dataset_name, thread_id):
+        if store_downloaded_data(parsed_data_json, dataset_name, thread_id):
             db_status = f"✅ Data saved to session database as table '{dataset_name}'"
         else:
             db_status = f"❌ Failed to save data to session database"
@@ -58,7 +131,7 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
         "dataset_name": dataset_name,
         "database_status": db_status, 
         "sql_ready": True if thread_id else False,
-        "usage_hint": f"You can now query this data using SQL. For example: 'SELECT * FROM {dataset_name} LIMIT 10'",
+        "usage_hint": f"You can now query this data using SQL. For example: 'SELECT * FROM {dataset_name};'",
         "shape": f"{len(dataset)} rows × {len(dataset.columns)} columns",
         "toolDisplayQuery": f"SELECT * FROM {dataset_name}" if thread_id else None
     }

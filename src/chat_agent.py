@@ -55,8 +55,8 @@ class AgentState(TypedDict):
 def create_model_with_tools():
     """Create the language model with bound tools""" 
     model = init_chat_model(
-        "openai:gpt-4o",
-        api_key=secrets_manager.get_secret("OPENAI_API_KEY")
+        "claude-sonnet-4-20250514",
+        api_key=secrets_manager.get_secret("ANTHROPIC_API_KEY")
         )
  
     return model.bind_tools(TOOLS)

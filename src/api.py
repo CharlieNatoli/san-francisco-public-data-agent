@@ -190,13 +190,24 @@ async def query_database(request: DatabaseQueryRequest):
     Used by frontend components to display table data.
     """
     from src.database import TemporaryDatabaseHandler
+
+    print(f"🌸 QueryDatabaseRequest request: {request}")
     
     try:
         # Get the database handler for this session
         db_handler = TemporaryDatabaseHandler.get_or_create(request.thread_id)
         
         # Add LIMIT and OFFSET to the query for pagination
-        paginated_query = f"{request.query} LIMIT {request.limit} OFFSET {request.offset}"
+        # Strip any trailing semicolon to avoid "multiple statements" error
+        clean_query = request.query.rstrip().rstrip(';')
+
+        # remove any lIMIT or OFFSET, plus the number, from the query. Use regex to find the number and replace it with an empty string
+        import re
+        clean_query = re.sub(r'LIMIT\s+\d+', '', clean_query)
+        clean_query = re.sub(r'OFFSET\s+\d+', '', clean_query)
+
+
+        paginated_query = f"{clean_query} LIMIT {request.limit} OFFSET {request.offset}"
         
         # Execute the query
         results = db_handler.query_data(paginated_query)
@@ -211,7 +222,7 @@ async def query_database(request: DatabaseQueryRequest):
             }
         
         # Get total count for pagination (without LIMIT/OFFSET)
-        count_query = f"SELECT COUNT(*) as total FROM ({request.query}) as subquery"
+        count_query = f"SELECT COUNT(*) as total FROM ({clean_query}) as subquery"
         count_result = db_handler.query_data(count_query)
         total_count = count_result[0]["total"] if count_result and len(count_result) > 0 else len(results)
         

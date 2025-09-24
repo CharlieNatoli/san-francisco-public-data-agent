@@ -167,7 +167,8 @@ class TemporaryDatabaseHandler:
             # Convert to DataFrame for easy SQL writing
             df = pd.DataFrame(json_data)
 
-            # TODO - handle dates better            
+            # Date handling is done in download_dataset.py before data arrives here
+            # Dates are passed as ISO format strings which SQLite handles well
 
             # Write to SQLite (replace existing table)
             df.to_sql(table_name, self.conn, if_exists='replace', index=False)
