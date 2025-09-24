@@ -5,10 +5,11 @@ import json
 from src.utils.sf_open_data_api import download_dataset_from_api
 from langchain.tools import tool
 from langgraph.prebuilt import InjectedState
-from src.utils.summarize_dataset import PandasDFSummarizer 
+from src.utils.summarize_dataset import PandasDFSummarizer
+from src.utils.logger import log 
 
 ## TODO - is this needed?
-def detect_and_parse_dates(df: pd.DataFrame) -> pd.DataFrame:
+def detect_and_parse_dates(df: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
     """
     Detect columns that contain date strings and convert them to datetime objects.
     This ensures proper storage in SQLite and enables date-based SQL operations.
@@ -56,14 +57,15 @@ def detect_and_parse_dates(df: pd.DataFrame) -> pd.DataFrame:
                 
                 # Check if parsing was successful (at least 50% non-null)
                 if df_copy[col].notna().sum() / len(df_copy) > 0.5:
-                    print(f"  📅 Parsed date column: {col}")
+                    # Date parsing successful - silent
+                    log(f"  📅 Parsed date column: {col}", verbose)
                 else:
                     # Revert if parsing failed for too many values
                     df_copy[col] = df[col]
                     
             except Exception as e:
                 # If parsing fails, keep original
-                print(f"  ⚠️ Could not parse {col} as date: {e}")
+                # Could not parse as date - silent
                 df_copy[col] = df[col]
     
     return df_copy
@@ -91,7 +93,7 @@ def flatten_json_columns(df: pd.DataFrame) -> pd.DataFrame:
         has_dicts = any(isinstance(val, dict) for val in sample_values)
         
         if has_dicts:
-            print(f"  🔧 Flattening JSON column: {col}")
+            # Flattening JSON column - silent
             new_columns = {}
             
             # Process each row
@@ -144,21 +146,22 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
     # Get thread_id from the injected state
     thread_id = state.get("thread_id", "default")
     
-    dataset_id, data_json = download_dataset_from_api(dataset_id)
+    verbose = config.get("configurable", {}).get("verbose", True) if config else True
+    dataset_id, data_json = download_dataset_from_api(dataset_id, verbose)
 
     dataset = pd.DataFrame(data_json)
     
     # Parse date columns for better SQLite compatibility
-    print(f"🔍 Detecting and parsing date columns...")
-    dataset = detect_and_parse_dates(dataset)
+    log(f"📊 Detecting and parsing date columns...", verbose)
+    dataset = detect_and_parse_dates(dataset, verbose)
     
     # Flatten JSON columns for SQLite compatibility  
-    print(f"🔧 Flattening JSON columns...")
+    log(f"📊 Flattening JSON columns...", verbose)
     dataset = flatten_json_columns(dataset)
 
-    print(f"🍧 Dataset: {dataset.columns}, {dataset.shape}")
+    log(f"📊 Dataset: {dataset.columns}, {dataset.shape}", verbose)
 
-    print(f"🍧 Data JSON: {data_json[0:3]}")
+    log(f"📊 Data JSON: {data_json[0:3]}", verbose)
     
     # Convert DataFrame back to dict for storage (with parsed dates)
     # Convert datetime columns to ISO format strings for SQLite compatibility
@@ -178,7 +181,11 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
             db_status = f"❌ Failed to save data to session database"
     else:
         db_status = "⚠️ No thread_id provided - data not saved to session database"
-    print(db_status)
+    
+    if 'successfully' in db_status.lower() or '✅' in db_status:
+        log(f"📊✅ {db_status}", verbose)
+    else:
+        log(f"📊❌ {db_status}", verbose)
     
     return { 
         "n_rows": len(dataset),

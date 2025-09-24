@@ -15,6 +15,7 @@ from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
 from src.tools.query_database import query_session_database
 from src.secrets import secrets_manager
+from src.utils.logger import log
 
 from dotenv import load_dotenv 
 import os
@@ -94,7 +95,8 @@ IMPOTANT: YOU MUST ALWAYS USE THE FOLLOWING FORMATTING:
     model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(messages_with_guidance, config)
 
-    print(f"🍧 AgentState response: {response}")
+    verbose = config.get("configurable", {}).get("verbose", True)
+    log(f"🧠 Agent reasoning: {response}", verbose)
 
     ## get reposnse.content (handle case where content is list of dicts and case were just a dict)
     if isinstance(response.content, list):
@@ -203,7 +205,8 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(summary_messages, config)
 
-    print(f"🥭 Summary response: {response}")
+    verbose = config.get("configurable", {}).get("verbose", True)
+    log(f"📝 Summary response: {response}", verbose)
     
     return {
         "messages": [response],

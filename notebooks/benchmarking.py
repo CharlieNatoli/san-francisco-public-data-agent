@@ -185,7 +185,7 @@ CRITERIA TO EVALUATE:
             ]
 
 
-async def collect_agent_response(prompt: str, thread_id: str) -> tuple[str, int, float]:
+async def collect_agent_response(prompt: str, thread_id: str, verbose: bool = False) -> tuple[str, int, float]:
     """
     Run process_question and collect the full agent response.
     Returns: (full_response, step_count, time_elapsed)
@@ -195,7 +195,7 @@ async def collect_agent_response(prompt: str, thread_id: str) -> tuple[str, int,
     step_count = 0
     
     try:
-        async for event in process_question(prompt, thread_id):
+        async for event in process_question(prompt, thread_id, verbose=verbose):
             # Count steps (tool calls)
             if event['type'] == MessageType.TOOL_CALL.value:
                 step_count += 1
@@ -272,7 +272,8 @@ def calculate_summary(results: List[ScenarioResult]) -> Dict[str, Any]:
 
 async def run_benchmarks(
     scenarios_file: str = "scenarios.json",
-    description: str = "Benchmark run"
+    description: str = "Benchmark run",
+    verbose: bool = False
 ) -> BenchmarkRun:
     """
     Run benchmarks on a set of scenarios.
@@ -280,6 +281,7 @@ async def run_benchmarks(
     Args:
         scenarios_file: Path to JSON file containing scenarios
         description: Description of this benchmark run
+        verbose: Whether to show agent debug logs (default False)
         
     Returns:
         BenchmarkRun object with all results
@@ -307,7 +309,7 @@ async def run_benchmarks(
     results = []
     
     # Process each scenario in parallel
-    async def process_scenario(scenario, idx, total):
+    async def process_scenario(scenario, idx, total, verbose):
         print(f"\n[{idx+1}/{total}] Starting scenario: {scenario.id}")
         print(f"  Category: {scenario.category}")
         print(f"  Prompt: {scenario.prompt[:100]}{'...' if len(scenario.prompt) > 100 else ''}")
@@ -317,7 +319,8 @@ async def run_benchmarks(
             thread_id = f"benchmark_{run_id}_{scenario.id}"
             agent_response, step_count, time_elapsed = await collect_agent_response(
                 scenario.prompt, 
-                thread_id
+                thread_id,
+                verbose=verbose
             )
             
             print(f"[{idx+1}/{total}] Agent completed in {time_elapsed:.2f}s with {step_count} steps")
@@ -372,7 +375,7 @@ async def run_benchmarks(
     # Run all scenarios in parallel
     print(f"Running {len(scenarios)} scenarios in parallel...")
     tasks = [
-        process_scenario(scenario, i, len(scenarios)) 
+        process_scenario(scenario, i, len(scenarios), verbose) 
         for i, scenario in enumerate(scenarios)
     ]
     results = await asyncio.gather(*tasks)

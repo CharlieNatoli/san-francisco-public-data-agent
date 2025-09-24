@@ -53,23 +53,25 @@ async def stream_answer(agent_app, initial_state, config):
                         }
 
 # Helper function to process a question
-async def process_question(question: str, thread_id: str = "default"):
+async def process_question(question: str, thread_id: str = "default", verbose: bool = True):
     """
     Process a user question through the agent with conversation memory.
     
     Args:
         question: The user's question
         thread_id: Thread ID for conversation continuity
+        verbose: Whether to print debug messages (default True)
         
     Yields:
         Flat message dictionaries with type, content, and metadata
     """
     agent_app = create_agent_graph()
     
-    # Configuration with thread
+    # Configuration with thread and verbosity
     config = {
         "configurable": {
-            "thread_id": thread_id
+            "thread_id": thread_id,
+            "verbose": verbose
         }
     }
     
@@ -97,7 +99,8 @@ async def process_question(question: str, thread_id: str = "default"):
                 "thread_id": thread_id  # Pass thread_id for database tools
             }
     except Exception as e:
-        print(f"Error retrieving state: {e}")
+        from src.utils.logger import log
+        log(f"🧠❌ Error retrieving state: {e}", verbose)
         # If state retrieval fails, start fresh
         initial_state = {
             "messages": [HumanMessage(content=question)],
