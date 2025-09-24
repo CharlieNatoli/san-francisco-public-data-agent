@@ -6,6 +6,7 @@ import AIMessage from './AIMessage';
 import ToolResult from './ToolResult';
 import ToolCall from './ToolCall';
 import QuestionInput from './QuestionInput';
+import SFLoadingAnimation from './LoadingAnimation';
 
 const ChatInterface = () => {
   const {
@@ -163,10 +164,8 @@ const ChatInterface = () => {
         
         {messages.map((message, index) => renderMessage(message, index))}
         
-        {isLoading && (
-          <div className="loading-indicator">
-            Processing your request...
-          </div>
+        {isLoading && ( 
+            <SFLoadingAnimation />  
         )}
         
         {error && (
