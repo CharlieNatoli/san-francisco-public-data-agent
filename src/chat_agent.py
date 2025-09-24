@@ -152,17 +152,49 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     
     # Create summarization prompt
     summary_prompt = """
-    Please provide a clear, concise summary of our conversation:
-    
-    1. <b> Question Asked</b>: What did the user want to know? <br> 
-    2. <b>Information Gathered</b>: What key information was collected? <br>
-    3. <b>Tools Used</b>: Which tools were called and what did they provide?
-    4. <b>Final Answer</b>: What is the complete answer to the user's question? <br>
-    
-    Format this as a helpful, final response to the user. Write is as HTML so that we can use the <b> and <br> tags to bold the important parts.
+    Create a comprehensive final answer to the user's question. Format this as an executive summary.
+
+    IMPORTANT: Format this using simple HTML tags. Avoid using markdown as our system cannot display it properly.
+
+    STRUCTURE YOUR RESPONSE:
+    1. Lead with key findings in <h3>Key Findings</h3> section
+    2. Present supporting data/evidence 
+    3. Include limitations or caveats if applicable
+    4. Ask for clarification if needed
+
+    HTML FORMATTING GUIDELINES:
+    - Use <h3> for section headers (Key Findings, Data Analysis, Limitations, etc.)
+    - Use <b> for important numbers, percentages, and key terms
+    - Use <table> with <tr>/<td> for structured data comparisons (3+ data points)
+    - Use <ul>/<li> for lists of insights, findings, or recommendations  
+    - Use <ol>/<li> for sequential steps or ranked results
+    - Use <p> for explanatory text and context
+    - Use <i> for dataset names, column names, and technical terms
+    - Use <br> sparingly - prefer proper paragraph structure
+
+    DATA PRESENTATION:
+    - Always reference specific <i>dataset names</i> and <i>table names</i> used
+    - Highlight key statistics with <b>bold numbers</b>
+    - For comparisons, use tables when showing 3+ data points, lists for 2-3 insights
+    - Include record counts (e.g., "Based on <b>1,247</b> records from <i>sf_crime_data</i>")
+
+    HANDLING INCOMPLETE RESULTS:
+    - If partial data: State what was found and what's missing
+    - If queries failed: Explain why and suggest alternatives  
+    - If data quality issues: Note limitations in <h3>Data Limitations</h3> section
+    - If unclear request: Ask specific clarifying questions using bullet points
+
+    ASKING FOR CLARIFICATION:
+    When you need more information, be specific:
+    - "To provide a more targeted analysis, could you clarify:"
+    - Use <ul><li> to list specific questions
+    - Offer concrete examples of what additional analysis is possible
+    - Reference the available datasets and suggest related questions
+
+    Remember: The user has already seen all query results and reasoning steps, so focus on synthesizing insights rather than repeating raw data.
     """
     
-    summary_messages = messages + [SystemMessage(content=summary_prompt)]
+    summary_messages =   [SystemMessage(content=summary_prompt)] + messages + [AIMessage(content="HTML SUMMARY:")]
     model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(summary_messages, config)
     
