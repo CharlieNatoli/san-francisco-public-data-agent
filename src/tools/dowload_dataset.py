@@ -5,70 +5,10 @@ import json
 from src.utils.sf_open_data_api import download_dataset_from_api
 from langchain.tools import tool
 from langgraph.prebuilt import InjectedState
-from src.utils.summarize_dataset import PandasDFSummarizer
 from src.utils.logger import log 
+from langchain_core.runnables import RunnableConfig
+from src.tools.query_database import store_downloaded_data
 
-## TODO - is this needed?
-def detect_and_parse_dates(df: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
-    """
-    Detect columns that contain date strings and convert them to datetime objects.
-    This ensures proper storage in SQLite and enables date-based SQL operations.
-    
-    Args:
-        df: Input DataFrame with potential date columns as strings
-        
-    Returns:
-        DataFrame with date columns converted to datetime type
-    """
-    df_copy = df.copy()
-    
-    # Common date patterns to check
-    date_patterns = [
-        r'\d{4}-\d{2}-\d{2}',  # YYYY-MM-DD
-        r'\d{2}/\d{2}/\d{4}',  # MM/DD/YYYY
-        r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}',  # ISO format with time
-    ]
-    
-    for col in df_copy.columns:
-        # Skip if column is already datetime
-        if pd.api.types.is_datetime64_any_dtype(df_copy[col]):
-            continue
-            
-        # Skip if column has no data
-        if df_copy[col].isna().all():
-            continue
-            
-        # Get a sample of non-null values
-        sample = df_copy[col].dropna().head(10).astype(str)
-        
-        # Check if sample values match date patterns
-        is_date_like = False
-        for pattern in date_patterns:
-            if sample.str.match(pattern).any():
-                is_date_like = True
-                break
-        
-        # Try to parse as datetime if it looks like dates
-        if is_date_like:
-            try:
-                # Use pandas to_datetime with infer_datetime_format for flexibility
-                # This handles ISO format like "2004-05-05T00:00:00.000" well
-                df_copy[col] = pd.to_datetime(df_copy[col], infer_datetime_format=True, errors='coerce')
-                
-                # Check if parsing was successful (at least 50% non-null)
-                if df_copy[col].notna().sum() / len(df_copy) > 0.5:
-                    # Date parsing successful - silent
-                    log(f"  📅 Parsed date column: {col}", verbose)
-                else:
-                    # Revert if parsing failed for too many values
-                    df_copy[col] = df[col]
-                    
-            except Exception as e:
-                # If parsing fails, keep original
-                # Could not parse as date - silent
-                df_copy[col] = df[col]
-    
-    return df_copy
 
 
 def flatten_json_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -125,7 +65,7 @@ def flatten_json_columns(df: pd.DataFrame) -> pd.DataFrame:
 
 
 @tool
-def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, InjectedState]):
+def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, InjectedState], config: RunnableConfig = None):
     """
     Download a dataset from the City of San Francisco Open Data Portal and save to session database.
     This tool downloads data and makes it available for SQL queries in the current session.
@@ -140,8 +80,7 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
         - Table name for SQL queries
         - Number of rows and columns
         - Sample data
-    """
-    from src.tools.query_database import store_downloaded_data
+    """ 
     
     # Get thread_id from the injected state
     thread_id = state.get("thread_id", "default")
@@ -150,11 +89,7 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
     dataset_id, data_json = download_dataset_from_api(dataset_id, verbose)
 
     dataset = pd.DataFrame(data_json)
-    
-    # Parse date columns for better SQLite compatibility
-    log(f"📊 Detecting and parsing date columns...", verbose)
-    dataset = detect_and_parse_dates(dataset, verbose)
-    
+     
     # Flatten JSON columns for SQLite compatibility  
     log(f"📊 Flattening JSON columns...", verbose)
     dataset = flatten_json_columns(dataset)

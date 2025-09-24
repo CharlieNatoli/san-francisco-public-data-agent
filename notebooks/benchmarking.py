@@ -218,7 +218,9 @@ async def collect_agent_response(prompt: str, thread_id: str, verbose: bool = Fa
 
 def save_result_incrementally(result: ScenarioResult, run_id: str, results_dir: Path):
     """Save individual scenario result to disk."""
-    result_file = results_dir / f"scenario_{result.scenario_id}.json"
+    # Sanitize scenario_id for safe filename usage
+    safe_scenario_id = result.scenario_id.replace("/", "_").replace("\\", "_").replace(":", "_").replace("*", "_").replace("?", "_").replace("<", "_").replace(">", "_").replace("|", "_")
+    result_file = results_dir / f"scenario_{safe_scenario_id}.json"
     with open(result_file, 'w') as f:
         json.dump(result.to_dict(), f, indent=2)
 
