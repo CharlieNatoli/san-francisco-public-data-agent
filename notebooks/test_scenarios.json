@@ -19,12 +19,30 @@
         ]
     },
     {
-        "id": "no_response",
-        "category": "basic_queries",
+        "id": "vague_query_should_ask_for_clarification",
+        "category": "analysis_queries",
         "prompt": "SF Permits per year.",
         "correctness_criteria": [
             "Response searches for permit-related datasets",
             "Response asks for clarification - what types of permits are we looking for?"
         ]
-    }
+    },
+    {
+        "id": "breakdown by year",
+        "category": "analysis_queries",
+        "prompt": "how many building permits per residential construction were issued per year in SF?",
+        "correctness_criteria": [
+            "Downloads Housing Production - 2005-present. ID: xdht-4php",
+            "Response has these values: 2022: 189 units. 2023: 101 units."
+        ]
+    },
+    {
+        "id": "2022 housing production breakdown",
+        "category": "analysis_queries",
+        "prompt": "how many building permits per residential construction were authorized in 2022? What's the breakdown of units by income level?",
+        "correctness_criteria": [
+            "Downloads Housing Production - 2005-present. ID: xdht-4php",
+            "Response has these values: \n- 205 units authorized. \n- 100 units for extremely low income. \n- 257 units for very low income. \n- 262 units for low income. \n- 186 units for moderate income. \n- 936 units for market rate. "
+        ]
+    },  
 ]
