@@ -6,7 +6,6 @@ from typing import Dict, List, Union, Any, Annotated
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 from src.database import TemporaryDatabaseHandler
-from src.utils.logger import log
 import logging
 import re
 
@@ -210,6 +209,4 @@ def store_downloaded_data(json_data: Union[QueryResult, Dict[str, Any]], table_n
         True if successful, False otherwise
     """
     db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
-    verbose = True  # Default verbose for store_downloaded_data since it doesn't have state
-    log("🗄️ DB Handler initialized", verbose)
     return db_handler.write_data(json_data, table_name)
