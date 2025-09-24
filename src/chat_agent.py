@@ -21,13 +21,6 @@ import os
 if os.path.exists(".env"):
     load_dotenv()
  
-# Get a list of all environment variable names (keys)
-env_variable_names = os.environ.keys()
- 
-## Print the environment variable anmes and if they are set
-for name in env_variable_names:
-    print("Environment variable: ", name, "is set: ", os.environ.get(name) is not None)
-
 TOOLS = [
     get_weather, 
     search_datasets, 
@@ -80,18 +73,21 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
         }
     
     # Single unified prompt for all situations
-    agent_prompt = """
+    agent_prompt = """You are an intermediate step in a larger AI agent that reflects to where we are in the process of answering a user's question or request, decides if we are done or not, and if not, suggests tool calls to get the information we need.
 
-    In the reasoning section, do the following:
-    - Remind yourself of the ultimate goal of the user's question or request, what has been done so far, and what is still needed to achieve the goal.
-    - If there are recent tool outputs, briefly explain what was found.
-    - If more information is needed, explain what you'll do next and call the appropriate tool.
-    - Describe your reasoning in detail so the user can follow along.
+In the reasoning section, do the following:
+- Remind yourself of the ultimate goal of the user's question or request.
+- Describe what we've learned so far via tool calls and reasoning.
+- Describe if we are able to answer the question or request based on the information we have. 
+- If more information is needed, explain what you'll do next and call the appropriate tool. 
+- If we are unable to answer the question even with more tool calls, or if we need more information, explain what you'll do next and call the appropriate tool.
 
-    Fromatting (IMPORTANT):
-    - If you have resolved the user's question or request, format it as "REASONING: <reasoning> \nQUESTION ANSWERED: TRUE",
-    - If you have not resolved the user's question or request, format it as "REASONING: <reasoning> \n sQUESTION ANSWERED: FALSE"
-    """
+Then, in the next step section, say "TOOLS" if more tools are needed, or "RETURN" if we are done, where being done can mean we answered the question, are unable to answer, or need more clarification from the user. 
+
+IMPOTANT: YOU MUST ALWAYS USE THE FOLLOWING FORMATTING:
+- If you have resolved the user's question or request, format it as "REASONING: <reasoning> \nNEXT STEP: RETURN",
+- If you have not resolved the user's question or request, format it as "REASONING: <reasoning> \nNEXT STEP: TOOLS"
+"""
 
     messages_with_guidance = [SystemMessage(content=agent_prompt)] +  messages + [AIMessage(content="REASONING:")]
 
@@ -100,30 +96,34 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
 
     print(f"🍧 AgentState response: {response}")
 
-    has_answered = "QUESTION ANSWERED: TRUE" in response.content[0]['text']
+    ## get reposnse.content (handle case where content is list of dicts and case were just a dict)
+    if isinstance(response.content, list):
+        response_content = response.content[0].get('text', '').strip()
+    else:
+        response_content = response.content.strip()
+
+    should_continue = "NEXT STEP: TOOLS" in response_content
 
     ## handle the case where the response is just the reasoning
-    if "QUESTION ANSWERED: " in response.content[0]['text']:
-        response_to_return = response.content[0]['text'].strip().split("QUESTION ANSWERED: ")[0].strip()
-    else:   
-        response_to_return = response.content[0]['text'] 
+    if "NEXT STEP:" in response_content:
+        response_content = response_content.strip().split("NEXT STEP: ")[0].strip()
     
     # Handle the case where response has both content and tool_calls
     # Split into separate messages for cleaner streaming
     if response.content and getattr(response, 'tool_calls', None):
         return {
             "messages": [
-                AIMessage(content=response_to_return),  # Thinking/explanation
+                AIMessage(content=response_content),  # Thinking/explanation
                 AIMessage(content="", tool_calls=response.tool_calls)  # Tool call
             ],
             "step_count": step_count + 1,
-            "should_continue": not has_answered
+            "should_continue": not should_continue
         }
     else:
         return {
-            "messages": [AIMessage(content=response_to_return)],
+            "messages": [AIMessage(content=response_content)],
             "step_count": step_count + 1,
-            "should_continue": not has_answered
+            "should_continue": False
         }
 
 def tool_node(state: AgentState, config: RunnableConfig) -> Dict:

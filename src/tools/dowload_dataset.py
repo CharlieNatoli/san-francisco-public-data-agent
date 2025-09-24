@@ -1,6 +1,6 @@
 import pandas as pd 
 from typing import Annotated
-import re
+import json
 
 from src.utils.sf_open_data_api import download_dataset_from_api
 from langchain.tools import tool
@@ -69,6 +69,59 @@ def detect_and_parse_dates(df: pd.DataFrame) -> pd.DataFrame:
     return df_copy
 
 
+def flatten_json_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Flatten JSON/dict columns in a DataFrame. Goes 1 level deep - deeper nesting gets json.dumps.
+    
+    Args:
+        df: Input DataFrame with potential dict/JSON columns
+        
+    Returns:
+        DataFrame with dict columns flattened or converted to JSON strings
+    """
+    df_copy = df.copy()
+    
+    for col in df_copy.columns:
+        # Check if column contains dict objects
+        sample_values = df_copy[col].dropna().head(10)
+        if len(sample_values) == 0:
+            continue
+            
+        # Check if any values are dictionaries
+        has_dicts = any(isinstance(val, dict) for val in sample_values)
+        
+        if has_dicts:
+            print(f"  🔧 Flattening JSON column: {col}")
+            new_columns = {}
+            
+            # Process each row
+            for idx, val in df_copy[col].items():
+                if pd.isna(val) or not isinstance(val, dict):
+                    continue
+                    
+                # Flatten 1 level deep
+                for key, nested_val in val.items():
+                    new_col_name = f"{col}_{key}"
+                    
+                    if new_col_name not in new_columns:
+                        new_columns[new_col_name] = [None] * len(df_copy)
+                    
+                    # If nested value is also a dict/list, convert to JSON string
+                    if isinstance(nested_val, (dict, list)):
+                        new_columns[new_col_name][idx] = json.dumps(nested_val)
+                    else:
+                        new_columns[new_col_name][idx] = nested_val
+            
+            # Add new columns to DataFrame
+            for new_col_name, values in new_columns.items():
+                df_copy[new_col_name] = values
+            
+            # Drop the original column
+            df_copy = df_copy.drop(columns=[col])
+    
+    return df_copy
+
+
 @tool
 def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, InjectedState]):
     """
@@ -98,6 +151,10 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
     # Parse date columns for better SQLite compatibility
     print(f"🔍 Detecting and parsing date columns...")
     dataset = detect_and_parse_dates(dataset)
+    
+    # Flatten JSON columns for SQLite compatibility  
+    print(f"🔧 Flattening JSON columns...")
+    dataset = flatten_json_columns(dataset)
 
     print(f"🍧 Dataset: {dataset.columns}, {dataset.shape}")
 

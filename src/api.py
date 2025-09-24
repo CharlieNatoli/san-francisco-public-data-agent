@@ -13,6 +13,7 @@ import os
 from datetime import datetime
 from contextlib import asynccontextmanager
 from src.invoke_agent import process_question 
+from fastapi.responses import ORJSONResponse
 
 # Lifespan context manager for startup/shutdown
 @asynccontextmanager
@@ -52,7 +53,8 @@ app = FastAPI(
     title="LangGraph Chat Agent API",
     description="A streaming chat agent with tool calling capabilities",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    default_response_class=ORJSONResponse
 )
 
 # Add CORS middleware for browser access
@@ -191,7 +193,7 @@ async def query_database(request: DatabaseQueryRequest):
     """
     from src.database import TemporaryDatabaseHandler
 
-    print(f"🌸 QueryDatabaseRequest request: {request}")
+    print(f"🥭 QueryDatabaseRequest request: {request}")
     
     try:
         # Get the database handler for this session
@@ -207,7 +209,9 @@ async def query_database(request: DatabaseQueryRequest):
         clean_query = re.sub(r'OFFSET\s+\d+', '', clean_query)
 
 
-        paginated_query = f"{clean_query} LIMIT {request.limit} OFFSET {request.offset}"
+        paginated_query = f"{clean_query} LIMIT {request.limit} OFFSET {request.offset};"
+
+        print(f"🥭 paginated_query: {paginated_query}")
         
         # Execute the query
         results = db_handler.query_data(paginated_query)
@@ -220,6 +224,8 @@ async def query_database(request: DatabaseQueryRequest):
                 "data": [],
                 "total_count": 0
             }
+
+        print(f"🥭 results: {results}")
         
         # Get total count for pagination (without LIMIT/OFFSET)
         count_query = f"SELECT COUNT(*) as total FROM ({clean_query}) as subquery"
