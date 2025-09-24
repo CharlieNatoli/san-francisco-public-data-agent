@@ -1,36 +1,16 @@
 import React from 'react';
+import ReactMarkdown from 'react-markdown';
 
 const AIMessage = ({ content, isFinal }) => {
-  // Simple regex-based sanitizer with an allowed-tags list
-  const sanitizeHTML = (html) => {
-    if (!html) return '';
-    const allowed = '(?:b|strong|i|em|br|h3|p|ul|ol|li|table|thead|tbody|tr|th|td)';
-    return html.replace(new RegExp(`<(?!\\/?${allowed}\\b)[^>]*>`, 'gi'), '');
-  };
+  if (!content) return null;
 
-  const sanitizedContent = sanitizeHTML(content);
-
-  if (isFinal) {
-    return (
-      <div className="message-element ai-summary">
-        <div 
-          dangerouslySetInnerHTML={{ __html: sanitizedContent }}
-          style={{
-            lineHeight: '1.6'
-          }}
-        />
-      </div>
-    );
-  }
+  const className = isFinal ? "message-element ai-summary" : "message-element ai-message";
 
   return (
-    <div className="message-element ai-message">
-      <div 
-        dangerouslySetInnerHTML={{ __html: sanitizedContent }}
-        style={{
-          lineHeight: '1.6'
-        }}
-      />
+    <div className={className}>
+      <div style={{ lineHeight: '1.6' }}>
+        <ReactMarkdown>{content}</ReactMarkdown>
+      </div>
     </div>
   );
 };

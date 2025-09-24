@@ -177,3 +177,58 @@ body {
   border-radius: var(--border-radius);
   margin: var(--spacing-md) 0;
 }
+
+/* Markdown styling for AI messages */
+.ai-message ul,
+.ai-summary ul {
+  margin-left: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  list-style-type: disc;
+}
+
+.ai-message ol,
+.ai-summary ol {
+  margin-left: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  list-style-type: decimal;
+}
+
+.ai-message li,
+.ai-summary li {
+  margin-bottom: var(--spacing-xs);
+  padding-left: var(--spacing-xs);
+}
+
+.ai-message h3,
+.ai-summary h3 {
+  margin-top: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  font-weight: 600;
+}
+
+.ai-message p,
+.ai-summary p {
+  margin-bottom: var(--spacing-md);
+}
+
+.ai-message table,
+.ai-summary table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: var(--spacing-md) 0;
+}
+
+.ai-message th,
+.ai-message td,
+.ai-summary th,
+.ai-summary td {
+  border: 1px solid var(--border-color);
+  padding: var(--spacing-sm);
+  text-align: left;
+}
+
+.ai-message th,
+.ai-summary th {
+  background-color: var(--hover-color);
+  font-weight: 600;
+}
