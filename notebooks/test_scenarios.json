@@ -1,0 +1,30 @@
+[
+    {
+        "id": "simple_test_1",
+        "category": "basic_queries",
+        "prompt": "What datasets are available about parks in San Francisco?",
+        "correctness_criteria": [
+            "Response attempts to search for datasets related to parks",
+            "Response mentions San Francisco or SF in context"
+        ]
+    },
+    {
+        "id": "unclear_query",
+        "category": "basic_queries",
+        "prompt":  "asf nkasdfuo asdfkjnadsf",
+        "correctness_criteria": [
+            "Response notes that the query is unclear.",
+            "Response does not call any tools.",
+            "Response asks for clarification."
+        ]
+    },
+    {
+        "id": "no_response",
+        "category": "basic_queries",
+        "prompt": "SF Permits per year.",
+        "correctness_criteria": [
+            "Response searches for permit-related datasets",
+            "Response asks for clarification - what types of permits are we looking for?"
+        ]
+    }
+]

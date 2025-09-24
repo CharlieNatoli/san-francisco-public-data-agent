@@ -13,6 +13,9 @@ data/**
 notebooks/data/*
 notebooks/output/*
 notebooks/sample_data/*
+notebooks/benchmarking_results/*
+
+databases/*
 
 # Keep the directories with .gitkeep
 !notebooks/data/.gitkeep
