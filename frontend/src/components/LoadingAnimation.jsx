@@ -1,7 +1,7 @@
 import React from 'react';
 
 const SFLoadingAnimation = () => {
-  const emojis = ['🌉', '🦭', '🚋', '☀️', '🦜', '🌁'];
+  const emojis = ['🌁', '🦭',  '🦜',  '🚋'];
   
   // Custom wave animation keyframes
   const waveAnimation = (delay) => ({
@@ -18,10 +18,10 @@ const SFLoadingAnimation = () => {
             transform: translateY(0px) scale(1);
           }
           25% {
-            transform: translateY(-20px) scale(1.1);
+            transform: translateY(-10px) scale(1.05);
           }
           75% {
-            transform: translateY(5px) scale(0.95);
+            transform: translateY(3px) scale(0.975);
           }
         }
         
@@ -33,43 +33,37 @@ const SFLoadingAnimation = () => {
             background-position: 200% center;
           }
         }
+
+        /* Jump without size change for text */
+        @keyframes jump {
+          0%, 100% {
+            transform: translateY(0px) scale(1);
+          }
+          25% {
+            transform: translateY(-10px) scale(1);
+          }
+          75% {
+            transform: translateY(3px) scale(1);
+          }
+        }
       `}</style>
       
-      {/* Main emoji wave animation */}
-      <div className="flex items-center space-x-4 mb-8">
+      {/* Main emoji wave animation + inline text */}
+      <div className="flex items-center" style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
         {emojis.map((emoji, index) => (
           <span
             key={index}
-            className="text-6xl inline-block cursor-pointer hover:scale-125 transition-transform duration-200"
+            className="text-6xl inline-block cursor-pointer hover:scale-110 transition-transform duration-200"
             style={{ 
               ...waveAnimation(index * 0.12), 
               display: 'inline-block',
-              fontSize: '64px',
+              fontSize: '28px',
               transformOrigin: 'bottom center'
             }}
           >
             {emoji}
           </span>
         ))}
-      </div>
-      
-      {/* Loading text with shimmer */}
-      <div className="text-center">
-        <p 
-          className="text-gray-700 text-xl font-semibold"
-          style={{
-            fontSize: '28px',
-            fontWeight: 600,
-            animation: 'shimmer 3s linear infinite',
-            backgroundSize: '200% auto',
-            backgroundImage: 'linear-gradient(90deg, #374151, #2563eb, #374151)',
-            WebkitBackgroundClip: 'text',
-            backgroundClip: 'text',
-            color: 'transparent'
-          }}
-        >
-          Analyzing San Francisco data
-        </p>
       </div>
     </div>
   );

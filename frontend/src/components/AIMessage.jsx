@@ -1,13 +1,11 @@
 import React from 'react';
 
 const AIMessage = ({ content, isFinal }) => {
-  // Function to sanitize HTML - only allow b, br, and i tags
+  // Simple regex-based sanitizer with an allowed-tags list
   const sanitizeHTML = (html) => {
     if (!html) return '';
-    
-    // Remove all HTML tags except b, br, and i
-    // This regex matches any HTML tag that isn't b, br, or i
-    return html.replace(/<(?!\/?(?:b|br|i)\b)[^>]*>/gi, '');
+    const allowed = '(?:b|strong|i|em|br|h3|p|ul|ol|li|table|thead|tbody|tr|th|td)';
+    return html.replace(new RegExp(`<(?!\\/?${allowed}\\b)[^>]*>`, 'gi'), '');
   };
 
   const sanitizedContent = sanitizeHTML(content);
