@@ -1,5 +1,5 @@
 import pandas as pd 
-from typing import Annotated
+from typing import Annotated, Dict, List, Union
 import json
 
 from src.utils.sf_open_data_api import download_dataset_from_api
@@ -10,49 +10,66 @@ from langchain_core.runnables import RunnableConfig
 from src.tools.query_database import store_downloaded_data
 
 
-
-def flatten_json_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Flatten JSON/dict columns in a DataFrame. Goes 1 level deep - deeper nesting gets json.dumps.
+class DatasetDownloader:
+    """Handles downloading and storing datasets from SF Open Data Portal."""
     
-    Args:
-        df: Input DataFrame with potential dict/JSON columns
+    def download_and_store(
+        self, 
+        dataset_id: str, 
+        dataset_name: str, 
+        state: dict, 
+        config: RunnableConfig = None
+    ) -> Dict:
+        # Extract configuration
+        self.thread_id = state.get("thread_id", "default")
+        self.verbose = config.get("configurable", {}).get("verbose", True) if config else True
         
-    Returns:
-        DataFrame with dict columns flattened or converted to JSON strings
-    """
-    df_copy = df.copy()
+        # Download and process data
+        data_json = self._fetch_data(dataset_id)
+        dataset_df = self._process_data(data_json)
+        
+        # Store in database
+        storage_data = self._prepare_for_storage(dataset_df)
+        storage_success = self._store_in_database(storage_data, dataset_name)
+        
+        # Build response
+        db_status = self._handle_database_status(storage_success, dataset_name)
+        
+        return self._build_response(
+            dataset_df, dataset_id, dataset_name, db_status
+        )
     
-    for col in df_copy.columns:
-        # Check if column contains dict objects
-        sample_values = df_copy[col].dropna().head(10)
-        if len(sample_values) == 0:
-            continue
-            
-        # Check if any values are dictionaries
-        has_dicts = any(isinstance(val, dict) for val in sample_values)
+    def _fetch_data(self, dataset_id: str) -> List[Dict]:
+        """Fetch dataset from API."""
+        dataset_id, data_json = download_dataset_from_api(dataset_id, self.verbose)
+        return data_json
+    
+    def _process_data(self, data_json: List[Dict]) -> pd.DataFrame:
+        """Convert JSON data to DataFrame and process it."""
+        # Convert to DataFrame
+        df = pd.DataFrame(data_json)
         
-        if has_dicts:
-            # Flattening JSON column - silent
-            new_columns = {}
-            
-            # Process each row
-            for idx, val in df_copy[col].items():
-                if pd.isna(val) or not isinstance(val, dict):
-                    continue
-                    
-                # Flatten 1 level deep
-                for key, nested_val in val.items():
-                    new_col_name = f"{col}_{key}"
-                    
-                    if new_col_name not in new_columns:
-                        new_columns[new_col_name] = [None] * len(df_copy)
-                    
-                    # If nested value is also a dict/list, convert to JSON string
-                    if isinstance(nested_val, (dict, list)):
-                        new_columns[new_col_name][idx] = json.dumps(nested_val)
-                    else:
-                        new_columns[new_col_name][idx] = nested_val
+        # Process DataFrame: flatten JSON columns
+        log(f"📊 Flattening JSON columns...", self.verbose)
+        df = self._flatten_json_columns(df)
+        
+        log(f"📊 Dataset: {df.columns}, {df.shape}", self.verbose)
+        log(f"📊 Data JSON: {df.to_dict('records')[0:3]}", self.verbose)
+        
+        return df
+    
+    def _flatten_json_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Flatten JSON/dict columns in a DataFrame. 
+        Goes 1 level deep - deeper nesting gets json.dumps.
+        """
+        df_copy = df.copy()
+        
+        for col in df_copy.columns:
+            if not self._column_contains_dicts(df_copy[col]):
+                continue
+                
+            new_columns = self._extract_nested_values(df_copy[col], col)
             
             # Add new columns to DataFrame
             for new_col_name, values in new_columns.items():
@@ -60,12 +77,102 @@ def flatten_json_columns(df: pd.DataFrame) -> pd.DataFrame:
             
             # Drop the original column
             df_copy = df_copy.drop(columns=[col])
+        
+        return df_copy
     
-    return df_copy
+    def _column_contains_dicts(self, column: pd.Series) -> bool:
+        """Check if a column contains dictionary objects."""
+        sample_values = column.dropna().head(10)
+        if len(sample_values) == 0:
+            return False
+        return any(isinstance(val, dict) for val in sample_values)
+    
+    def _extract_nested_values(self, column: pd.Series, col_name: str) -> Dict[str, List]:
+        """Extract nested values from a column of dictionaries."""
+        new_columns = {}
+        
+        for idx, val in column.items():
+            if pd.isna(val) or not isinstance(val, dict):
+                continue
+                
+            # Flatten 1 level deep
+            for key, nested_val in val.items():
+                new_col_name = f"{col_name}_{key}"
+                
+                if new_col_name not in new_columns:
+                    new_columns[new_col_name] = [None] * len(column)
+                
+                # If nested value is also a dict/list, convert to JSON string
+                if isinstance(nested_val, (dict, list)):
+                    new_columns[new_col_name][idx] = json.dumps(nested_val)
+                else:
+                    new_columns[new_col_name][idx] = nested_val
+        
+        return new_columns
+    
+    def _prepare_for_storage(self, df: pd.DataFrame) -> List[Dict]:
+        """Prepare DataFrame for storage by converting to dict format."""
+        # Convert datetime columns to ISO format strings for SQLite compatibility
+        for col in df.columns:
+            if pd.api.types.is_datetime64_any_dtype(df[col]):
+                df[col] = df[col].dt.strftime('%Y-%m-%d %H:%M:%S').where(
+                    df[col].notna(), None
+                )
+        
+        return df.to_dict('records')
+    
+    def _store_in_database(self, data: List[Dict], table_name: str) -> bool:
+        """Store data in the session database."""
+        if not self.thread_id:
+            return False
+        return store_downloaded_data(data, table_name, self.thread_id)
+    
+    def _handle_database_status(self, success: bool, dataset_name: str) -> str:
+        """Generate database status message and log it."""
+        if not self.thread_id:
+            db_status = "⚠️ No thread_id provided - data not saved to session database"
+        elif success:
+            db_status = f"✅ Data saved to session database as table '{dataset_name}'"
+        else:
+            db_status = f"❌ Failed to save data to session database"
+        
+        # Log the status
+        if '✅' in db_status:
+            log(f"📊✅ {db_status}", self.verbose)
+        else:
+            log(f"📊❌ {db_status}", self.verbose)
+            
+        return db_status
+    
+    def _build_response(
+        self, 
+        dataset: pd.DataFrame, 
+        dataset_id: str, 
+        dataset_name: str, 
+        db_status: str
+    ) -> Dict:
+        """Build the final response dictionary."""
+        return {
+            "n_rows": len(dataset),
+            "n_columns": len(dataset.columns),
+            "columns": dataset.columns.tolist(),
+            "dataset_file_name": f"{dataset_id}.json",
+            "dataset_name": dataset_name,
+            "database_status": db_status,
+            "sql_ready": True if self.thread_id else False,
+            "usage_hint": f"You can now query this data using SQL. For example: 'SELECT * FROM {dataset_name};'",
+            "shape": f"{len(dataset)} rows × {len(dataset.columns)} columns",
+            "toolDisplayQuery": f"SELECT * FROM {dataset_name}" if self.thread_id else None
+        }
 
 
 @tool
-def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, InjectedState], config: RunnableConfig = None):
+def download_dataset(
+    dataset_id: str, 
+    dataset_name: str, 
+    state: Annotated[dict, InjectedState], 
+    config: RunnableConfig = None
+):
     """
     Download a dataset from the City of San Francisco Open Data Portal and save to session database.
     This tool downloads data and makes it available for SQL queries in the current session.
@@ -80,61 +187,6 @@ def download_dataset(dataset_id: str, dataset_name: str, state: Annotated[dict, 
         - Table name for SQL queries
         - Number of rows and columns
         - Sample data
-    """ 
-    
-    # Get thread_id from the injected state
-    thread_id = state.get("thread_id", "default")
-    
-    verbose = config.get("configurable", {}).get("verbose", True) if config else True
-    dataset_id, data_json = download_dataset_from_api(dataset_id, verbose)
-
-    dataset = pd.DataFrame(data_json)
-     
-    # Flatten JSON columns for SQLite compatibility  
-    log(f"📊 Flattening JSON columns...", verbose)
-    dataset = flatten_json_columns(dataset)
-
-    log(f"📊 Dataset: {dataset.columns}, {dataset.shape}", verbose)
-
-    log(f"📊 Data JSON: {data_json[0:3]}", verbose)
-    
-    # Convert DataFrame back to dict for storage (with parsed dates)
-    # Convert datetime columns to ISO format strings for SQLite compatibility
-    for col in dataset.columns:
-        if pd.api.types.is_datetime64_any_dtype(dataset[col]):
-            dataset[col] = dataset[col].dt.strftime('%Y-%m-%d %H:%M:%S').where(dataset[col].notna(), None)
-    
-    parsed_data_json = dataset.to_dict('records')
-    
-    # Use dataset_id as table name (replace hyphens with underscores for SQL compatibility) 
-    # Save to session database
-    db_status = "Failed to save data to session database"
-    if thread_id:
-        if store_downloaded_data(parsed_data_json, dataset_name, thread_id):
-            db_status = f"✅ Data saved to session database as table '{dataset_name}'"
-        else:
-            db_status = f"❌ Failed to save data to session database"
-    else:
-        db_status = "⚠️ No thread_id provided - data not saved to session database"
-    
-    if 'successfully' in db_status.lower() or '✅' in db_status:
-        log(f"📊✅ {db_status}", verbose)
-    else:
-        log(f"📊❌ {db_status}", verbose)
-    
-    return { 
-        "n_rows": len(dataset),
-        "n_columns": len(dataset.columns), 
-        "columns": dataset.columns.tolist(),
-        "dataset_file_name": f"{dataset_id}.json",
-        "dataset_name": dataset_name,
-        "database_status": db_status, 
-        "sql_ready": True if thread_id else False,
-        "usage_hint": f"You can now query this data using SQL. For example: 'SELECT * FROM {dataset_name};'",
-        "shape": f"{len(dataset)} rows × {len(dataset.columns)} columns",
-        "toolDisplayQuery": f"SELECT * FROM {dataset_name}" if thread_id else None
-    }
-
-
-
-
+    """
+    downloader = DatasetDownloader()
+    return downloader.download_and_store(dataset_id, dataset_name, state, config)

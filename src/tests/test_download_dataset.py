@@ -2,10 +2,11 @@
 Tests for download_dataset tool.
 """
 import pytest
-import pandas as pd
-from unittest.mock import patch, Mock
+import json
 
-from src.tools.dowload_dataset import download_dataset, flatten_json_columns
+from unittest.mock import patch
+
+from src.tools.dowload_dataset import download_dataset
 from src.tests.conftest import SAMPLE_DATASET_JSON
 
 
@@ -135,10 +136,12 @@ class TestDownloadDataset:
         assert result["sql_ready"] is True
         assert result["shape"] == "0 rows × 0 columns"
 
-    def test_flatten_json_columns(self):
-        """Test JSON column flattening functionality."""
-        # Create DataFrame with nested JSON
-        data = [
+    @patch('src.tools.dowload_dataset.store_downloaded_data')
+    @patch('src.tools.dowload_dataset.download_dataset_from_api')
+    def test_json_flattening_via_download(self, mock_download_api, mock_store_data, sample_state, sample_config):
+        """Test JSON column flattening functionality via download_dataset."""
+        # Create test data with nested JSON
+        nested_data = [
             {
                 "id": 1,
                 "name": "Test",
@@ -157,25 +160,41 @@ class TestDownloadDataset:
                 }
             }
         ]
-        df = pd.DataFrame(data)
         
-        # Execute flattening
-        result_df = flatten_json_columns(df)
+        # Setup mocks
+        mock_download_api.return_value = ("test123", nested_data)
+        mock_store_data.return_value = True
         
-        # Verify structure
-        expected_columns = {"id", "name", "metadata_category", "metadata_tags", "metadata_details"}
-        assert set(result_df.columns) == expected_columns
+        # Execute download which will process JSON flattening
+        result = download_dataset.invoke({
+            "dataset_id": "test123",
+            "dataset_name": "json_test",
+            "state": sample_state,
+            "config": sample_config
+        })
+        
+        # Verify processing succeeded
+        assert result["n_rows"] == 2
+        assert result["sql_ready"] is True
+        
+        # Verify stored data has flattened structure
+        stored_args = mock_store_data.call_args
+        stored_data = stored_args[0][0]  # First argument is the data
+        
+        # Check that nested metadata was flattened
+        first_row = stored_data[0]
+        assert "metadata_category" in first_row
+        assert "metadata_tags" in first_row
+        assert "metadata_details" in first_row
         
         # Verify flattened values
-        assert result_df.loc[0, "metadata_category"] == "A"
-        assert result_df.loc[1, "metadata_category"] == "B"
+        assert first_row["metadata_category"] == "A"
         
-        # Verify nested objects become JSON strings
-        import json
-        tags_0 = json.loads(result_df.loc[0, "metadata_tags"])
+        # Verify nested objects became JSON strings
+        tags_0 = json.loads(first_row["metadata_tags"])
         assert tags_0 == ["tag1", "tag2"]
         
-        details_0 = json.loads(result_df.loc[0, "metadata_details"]) 
+        details_0 = json.loads(first_row["metadata_details"])
         assert details_0 == {"nested": "value"}
 
     @patch('src.tools.dowload_dataset.store_downloaded_data')
