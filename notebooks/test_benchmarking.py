@@ -22,7 +22,8 @@ async def main():
         # Run benchmarks with test scenarios
         result = await run_benchmarks(
             scenarios_file="notebooks/test_scenarios.json",
-            description="Test run - verifying benchmarking system works"
+            description="Test run - verifying benchmarking system works",
+            verbose=False
         )
         
         print("\n" + "=" * 50)
