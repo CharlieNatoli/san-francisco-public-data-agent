@@ -54,7 +54,7 @@ const QueryDatabaseCall = ({ content, toolName }) => {
         borderRadius: '8px',
         padding: '16px',
         fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
-        fontSize: '14px',
+        fontSize: '11px',
         lineHeight: '1.5',
         overflow: 'auto'
       }}>

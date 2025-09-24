@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useChatContext } from '../../context/ChatContext';
 
-const MIN_COL_WIDTH_PX = 160;
+const MIN_COL_WIDTH_PX = 120;
 
 const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“Š" }) => {
   const { threadId } = useChatContext();
@@ -182,13 +182,13 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
             minWidth: `${tableMinWidth}px`,
             borderCollapse: 'collapse',
             tableLayout: 'fixed',
-            fontSize: '13px'
+            fontSize: '11px'
           }}>
             <thead>
               <tr style={{ backgroundColor: '#f6f8fa' }}>
                 {columns.map((column, index) => (
                   <th key={index} style={{
-                    padding: '12px 16px',
+                    padding: '8px 12px',
                     textAlign: 'left',
                     borderBottom: '1px solid #e1e4e8',
                     fontWeight: '600',
@@ -198,9 +198,9 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
                     backgroundColor: '#f6f8fa',
                     width: `${MIN_COL_WIDTH_PX}px`,
                     minWidth: `${MIN_COL_WIDTH_PX}px`,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
+                    whiteSpace: 'normal',
+                    wordWrap: 'break-word',
+                    hyphens: 'auto'
                   }}>
                     {column}
                   </th>
@@ -214,7 +214,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
                 }}>
                   {columns.map((column, colIndex) => (
                     <td key={colIndex} style={{
-                      padding: '12px 16px',
+                      padding: '8px 12px',
                       color: '#24292e',
                       verticalAlign: 'top',
                       width: `${MIN_COL_WIDTH_PX}px`,
@@ -241,7 +241,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            fontSize: '13px'
+            fontSize: '11px'
           }}>
             <div style={{ color: '#586069' }}>
               Showing {startRow}-{endRow} of {totalCount} rows
@@ -257,7 +257,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
                   backgroundColor: currentPage === 0 ? '#f6f8fa' : '#fff',
                   color: currentPage === 0 ? '#6a737d' : '#24292e',
                   cursor: currentPage === 0 ? 'not-allowed' : 'pointer',
-                  fontSize: '13px'
+                  fontSize: '11px'
                 }}
               >
                 Previous
@@ -278,7 +278,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
                   backgroundColor: !hasMore ? '#f6f8fa' : '#fff',
                   color: !hasMore ? '#6a737d' : '#24292e',
                   cursor: !hasMore ? 'not-allowed' : 'pointer',
-                  fontSize: '13px'
+                  fontSize: '11px'
                 }}
               >
                 Next
