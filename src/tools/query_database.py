@@ -78,49 +78,6 @@ def query_session_database(query: str, state: Annotated[dict, InjectedState]) ->
     """
 
 
-    # Examples:
-    #     Basic queries:
-    #     - "SELECT * FROM sales_data LIMIT 5"
-    #     - "SELECT COUNT(*) as total FROM customers"
-    #     - "SELECT product, SUM(revenue) as total_revenue FROM sales GROUP BY product"
-        
-    #     Date handling:
-    #     - "SELECT * FROM orders WHERE order_date >= '2024-01-01'"
-    #     - "SELECT strftime('%Y-%m', sale_date) as month, SUM(amount) FROM sales GROUP BY month"
-    #     - "SELECT julianday('now') - julianday(created_at) as days_ago FROM events"
-        
-    #     Statistical calculations without built-in functions:
-    #     - "SELECT AVG(amount) as mean, 
-    #     MIN(amount) as min, MAX(amount) as max FROM sales"
-    #     - "SELECT SQRT(AVG((value - (SELECT AVG(value) FROM data)) * 
-    #                     (value - (SELECT AVG(value) FROM data)))) as std_dev FROM data"
-        
-    #     Pivot-style query using CASE:
-    #     - "SELECT product,
-    #     SUM(CASE WHEN quarter = 'Q1' THEN revenue END) as Q1,
-    #     SUM(CASE WHEN quarter = 'Q2' THEN revenue END) as Q2,
-    #     SUM(CASE WHEN quarter = 'Q3' THEN revenue END) as Q3,
-    #     SUM(CASE WHEN quarter = 'Q4' THEN revenue END) as Q4
-    #     FROM quarterly_sales GROUP BY product"
-        
-    #     Using views for complex analysis:
-    #     - "CREATE VIEW customer_summary AS 
-    #     SELECT customer_id, COUNT(*) as orders, SUM(total) as lifetime_value 
-    #     FROM orders GROUP BY customer_id"
-    #     - "CREATE TEMP VIEW recent_sales AS 
-    #     SELECT * FROM sales WHERE sale_date >= date('now', '-30 days')"
-        
-    #     Pattern matching without regex:
-    #     - "SELECT * FROM products WHERE name LIKE '%phone%'"  -- contains 'phone'
-    #     - "SELECT * FROM users WHERE email GLOB '*@gmail.com'" -- ends with @gmail.com
-        
-    #     Conditional logic with CASE WHEN:
-    #     - "SELECT name,
-    #     CASE WHEN age < 18 THEN 'Minor'
-    #             WHEN age < 65 THEN 'Adult'
-    #             ELSE 'Senior' END as age_group
-    #     FROM users"
- 
     try:
         # Get thread_id from the injected state
         thread_id = state.get("thread_id", "default")

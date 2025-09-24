@@ -197,14 +197,35 @@ class TemporaryDatabaseHandler:
             # Update last accessed time
             self._update_last_accessed()
             
-            # Execute query using pandas for better data handling
-            result_df = pd.read_sql_query(query_text, self.conn)
+            # Check if this is a DDL statement (CREATE, DROP, ALTER) or DML without results (INSERT, UPDATE, DELETE)
+            query_normalized = query_text.strip().upper()
+            is_ddl_or_dml = (
+                query_normalized.startswith('CREATE ') or 
+                query_normalized.startswith('DROP ') or 
+                query_normalized.startswith('ALTER ') or
+                query_normalized.startswith('INSERT ') or
+                query_normalized.startswith('UPDATE ') or
+                query_normalized.startswith('DELETE ')
+            )
             
-            # Convert to list of dicts for JSON serialization
-            results = result_df.to_dict('records')
-            
-            logger.info(f"Query executed successfully for thread {self.thread_id}, returned {len(results)} rows")
-            return results
+            if is_ddl_or_dml:
+                # Use cursor for DDL/DML statements that don't return result sets
+                cursor = self.conn.cursor()
+                cursor.execute(query_text)
+                self.conn.commit()
+                
+                # Return empty list to indicate success
+                logger.info(f"DDL/DML query executed successfully for thread {self.thread_id}")
+                return []
+            else:
+                # Use pandas for SELECT queries that return data
+                result_df = pd.read_sql_query(query_text, self.conn)
+                
+                # Convert to list of dicts for JSON serialization
+                results = result_df.to_dict('records')
+                
+                logger.info(f"Query executed successfully for thread {self.thread_id}, returned {len(results)} rows")
+                return results
             
         except Exception as e:
             error_msg = f"Query error: {str(e)}"

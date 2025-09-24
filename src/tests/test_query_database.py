@@ -120,36 +120,81 @@ class TestQuerySessionDatabase:
         assert isinstance(result, str)
         assert "Query error" in result
 
-    def test_create_view_fails_with_current_implementation(self, populated_database):
-        """Test that CREATE VIEW fails with current pd.read_sql_query implementation."""
+    def test_create_view(self, populated_database):
+        """Test creating and querying views."""
         thread_id = populated_database
         state = {"thread_id": thread_id}
         
-        # Create view - this should fail with current implementation
+        # Create view
         result = query_session_database.invoke({
             "query": "CREATE VIEW recent_housing AS SELECT * FROM housing_data WHERE year >= '2021'",
             "state": state
         })
         
-        # Current implementation fails on DDL statements
-        assert isinstance(result, str)
-        assert "Query error" in result
+        # Verify view creation response
+        assert isinstance(result, dict)
+        assert "message" in result
+        assert "View 'recent_housing' created successfully" in result["message"]
+        assert result["row_count"] == 2  # 2021 and 2022 data
+        assert result["toolDisplayQuery"] == "SELECT * FROM recent_housing"
+        
+        # Verify view contents
+        view_results = result["results"]
+        assert len(view_results) == 2
+        years = [row["year"] for row in view_results]
+        assert "2021" in years and "2022" in years
+        assert "2020" not in years
 
-    def test_create_temp_view_also_fails(self, populated_database):
-        """Test that CREATE TEMP VIEW also fails with current implementation."""
+    def test_create_temp_view(self, populated_database):
+        """Test creating temporary views."""
         thread_id = populated_database
         state = {"thread_id": thread_id}
         
-        # Create temporary view - also fails with current implementation
+        # Create temporary view
         result = query_session_database.invoke({
             "query": "CREATE TEMP VIEW affordable_summary AS SELECT year, affordable_units FROM housing_data",
             "state": state
         })
         
-        # Current implementation fails on all DDL statements
-        assert isinstance(result, str)
-        assert "Query error" in result
+        # Verify temp view creation
+        assert isinstance(result, dict)
+        assert "affordable_summary" in result["message"]
+        assert result["row_count"] == 3
+        
+        # Verify temp view structure
+        assert all("affordable_units" in row for row in result["results"])
 
+    def test_query_view_after_creation(self, populated_database):
+        """Test that views can be queried after creation."""
+        thread_id = populated_database
+        state = {"thread_id": thread_id}
+        
+        # First, create a view
+        create_result = query_session_database.invoke({
+            "query": "CREATE VIEW year_summary AS SELECT year, units_produced FROM housing_data ORDER BY year DESC",
+            "state": state
+        })
+        
+        # Verify creation succeeded
+        assert isinstance(create_result, dict)
+        assert "year_summary" in create_result["message"]
+        
+        # Now query the view directly
+        query_result = query_session_database.invoke({
+            "query": "SELECT * FROM year_summary WHERE units_produced > 2500",
+            "state": state
+        })
+        
+        # Verify we can query the view
+        assert isinstance(query_result, dict)
+        assert "results" in query_result
+        assert len(query_result["results"]) == 2  # 2022 and 2021 have > 2500 units
+        
+        # Verify ordering (DESC)
+        years = [row["year"] for row in query_result["results"]]
+        assert years[0] == "2022"
+        assert years[1] == "2021"
+        
     def test_empty_query_result(self, populated_database):
         """Test queries that return no results."""
         thread_id = populated_database
@@ -210,6 +255,64 @@ class TestQuerySessionDatabase:
         # Cleanup default session
         TemporaryDatabaseHandler.cleanup_session("default")
 
+    def test_insert_update_delete_operations(self, populated_database):
+        """Test INSERT, UPDATE, DELETE operations work correctly."""
+        thread_id = populated_database
+        state = {"thread_id": thread_id}
+        
+        # Test INSERT
+        insert_result = query_session_database.invoke({
+            "query": "INSERT INTO housing_data (year, units_produced, affordable_units, market_rate_units) VALUES ('2023', 4000, 1500, 2500)",
+            "state": state
+        })
+        
+        # INSERT should return empty results (DDL/DML operation)
+        assert isinstance(insert_result, dict)
+        assert insert_result["results"] == []
+        assert insert_result["row_count"] == 0
+        
+        # Verify INSERT worked
+        verify_insert = query_session_database.invoke({
+            "query": "SELECT * FROM housing_data WHERE year = '2023'",
+            "state": state
+        })
+        assert len(verify_insert["results"]) == 1
+        assert verify_insert["results"][0]["units_produced"] == 4000
+        
+        # Test UPDATE
+        update_result = query_session_database.invoke({
+            "query": "UPDATE housing_data SET units_produced = 4500 WHERE year = '2023'",
+            "state": state
+        })
+        
+        # UPDATE should return empty results
+        assert isinstance(update_result, dict)
+        assert update_result["results"] == []
+        
+        # Verify UPDATE worked
+        verify_update = query_session_database.invoke({
+            "query": "SELECT units_produced FROM housing_data WHERE year = '2023'",
+            "state": state
+        })
+        assert verify_update["results"][0]["units_produced"] == 4500
+        
+        # Test DELETE
+        delete_result = query_session_database.invoke({
+            "query": "DELETE FROM housing_data WHERE year = '2023'",
+            "state": state
+        })
+        
+        # DELETE should return empty results
+        assert isinstance(delete_result, dict)
+        assert delete_result["results"] == []
+        
+        # Verify DELETE worked
+        verify_delete = query_session_database.invoke({
+            "query": "SELECT * FROM housing_data WHERE year = '2023'",
+            "state": state
+        })
+        assert len(verify_delete["results"]) == 0
+        
     def test_date_handling_in_queries(self, test_thread_id):
         """Test SQLite date handling with string dates."""
         # Create data with date strings
