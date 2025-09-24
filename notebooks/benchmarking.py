@@ -306,10 +306,11 @@ async def run_benchmarks(
     evaluator = Evaluator()
     results = []
     
-    # Process each scenario
-    for i, scenario in enumerate(scenarios):
-        print(f"\nProcessing scenario {i+1}/{len(scenarios)}: {scenario.id}")
-        print(f"Category: {scenario.category}")
+    # Process each scenario in parallel
+    async def process_scenario(scenario, idx, total):
+        print(f"\n[{idx+1}/{total}] Starting scenario: {scenario.id}")
+        print(f"  Category: {scenario.category}")
+        print(f"  Prompt: {scenario.prompt[:100]}{'...' if len(scenario.prompt) > 100 else ''}")
         
         try:
             # Run agent
@@ -319,7 +320,7 @@ async def run_benchmarks(
                 thread_id
             )
             
-            print(f"Agent completed in {time_elapsed:.2f}s with {step_count} steps")
+            print(f"[{idx+1}/{total}] Agent completed in {time_elapsed:.2f}s with {step_count} steps")
             
             # Evaluate response
             evaluations = evaluator.evaluate_response(
@@ -343,13 +344,13 @@ async def run_benchmarks(
             )
             
             # Print evaluation summary
-            print(f"Evaluation: {'✓ PASSED' if passed else '✗ FAILED'}")
+            print(f"[{idx+1}/{total}] Evaluation: {'✓ PASSED' if passed else '✗ FAILED'}")
             for eval_result in evaluations:
                 symbol = "✓" if eval_result.evaluation == "yes" else "✗" if eval_result.evaluation == "no" else "?"
-                print(f"  {symbol} {eval_result.criterion[:50]}... -> {eval_result.evaluation}")
+                print(f"    {symbol} {eval_result.criterion[:50]}... -> {eval_result.evaluation}")
             
         except Exception as e:
-            print(f"Error processing scenario: {e}")
+            print(f"[{idx+1}/{total}] Error processing scenario: {e}")
             result = ScenarioResult(
                 scenario_id=scenario.id,
                 category=scenario.category,
@@ -362,11 +363,19 @@ async def run_benchmarks(
                 passed=False
             )
         
-        results.append(result)
-        
         # Save result incrementally
         save_result_incrementally(result, run_id, results_dir)
-        print(f"Saved result to {results_dir}")
+        print(f"[{idx+1}/{total}] Saved result for {scenario.id}")
+        
+        return result
+    
+    # Run all scenarios in parallel
+    print(f"Running {len(scenarios)} scenarios in parallel...")
+    tasks = [
+        process_scenario(scenario, i, len(scenarios)) 
+        for i, scenario in enumerate(scenarios)
+    ]
+    results = await asyncio.gather(*tasks)
     
     # Calculate summary
     summary = calculate_summary(results)

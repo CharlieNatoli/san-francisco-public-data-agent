@@ -42,7 +42,17 @@
         "prompt": "how many building permits per residential construction were authorized in 2022? What's the breakdown of units by income level?",
         "correctness_criteria": [
             "Downloads Housing Production - 2005-present. ID: xdht-4php",
-            "Response has these values: \n- 205 units authorized. \n- 100 units for extremely low income. \n- 257 units for very low income. \n- 262 units for low income. \n- 186 units for moderate income. \n- 936 units for market rate. "
+            "Response has these values: \n- 205 permits authorized. \n- 100 units for extremely low income. \n- 257 units for very low income. \n- 262 units for low income. \n- 186 units for moderate income. \n- 936 units for market rate. "
         ]
-    },  
+    },
+    {
+        "id": "ask about datasets available/",
+        "category": "exploration_questions",
+        "prompt": "what datasets are available about traffic in SF?",
+        "correctness_criteria": [
+            "Response searches for traffic-related datasets",
+            "Response does not do any analysis.",
+            "Response describes at least 3 datasets that are traffic-related."
+        ]
+    }
 ]

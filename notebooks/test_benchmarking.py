@@ -31,14 +31,25 @@ async def main():
         print(f"Run ID: {result.run_id}")
         print(f"Results saved to: notebooks/benchmarking_results/{result.run_id}/")
         
-        # Show first result details if available
+        # Show all test results
         if result.results:
-            first_result = result.results[0]
-            print(f"\nFirst scenario result:")
-            print(f"  Scenario: {first_result.scenario_id}")
-            print(f"  Passed: {first_result.passed}")
-            print(f"  Time: {first_result.time_elapsed:.2f}s")
-            print(f"  Steps: {first_result.step_count}")
+            print(f"\nDETAILED TEST RESULTS:")
+            print("=" * 50)
+            for i, test_result in enumerate(result.results, 1):
+                print(f"\n[{i}/{len(result.results)}] Scenario: {test_result.scenario_id}")
+                print(f"  Category: {test_result.category}")
+                print(f"  Passed: {'✓ YES' if test_result.passed else '✗ NO'}")
+                print(f"  Time: {test_result.time_elapsed:.2f}s")
+                print(f"  Steps: {test_result.step_count}")
+                
+                if test_result.error:
+                    print(f"  ERROR: {test_result.error}")
+                
+                print(f"  Criteria evaluations:")
+                for eval_res in test_result.evaluations:
+                    symbol = "✓" if eval_res.evaluation == "yes" else "✗" if eval_res.evaluation == "no" else "?"
+                    print(f"    {symbol} {eval_res.criterion}")
+                    print(f"       -> {eval_res.evaluation}: {eval_res.reasoning}")
         
         return True
         
