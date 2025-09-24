@@ -8,12 +8,127 @@ from langgraph.prebuilt import InjectedState
 from src.database import TemporaryDatabaseHandler
 from src.utils.logger import log
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
+# Type aliases for better readability
+QueryResult = List[Dict[str, Any]]
+QueryResponse = Union[Dict[str, Any], str]
+DatabaseResult = Union[QueryResult, str]
+
+
+class QueryExecutor:
+    """Handles executing SQL queries on session-specific databases."""
+    
+    def __init__(self, query: str, state: Dict[str, Any]):
+        """Initialize the query executor with query and session state."""
+        self.thread_id = state.get("thread_id", "default")
+        self.query = query
+        self.db_handler = TemporaryDatabaseHandler.get_or_create(self.thread_id)
+    
+    def execute_query(self) -> QueryResponse:
+        """
+        Main entry point to execute a SQL query on the session database.
+        
+        Returns:
+            Query results as dict, or error message string
+        """
+        try:
+            # Execute query
+            results = self.db_handler.query_data(self.query)
+            
+            # Handle error results
+            if isinstance(results, str):
+                return results
+            
+            # Handle special query types
+            if self._is_view_creation_query():
+                return self._handle_view_creation()
+            
+            # Handle regular query results
+            return self._format_regular_response(results)
+            
+        except Exception as e:
+            return self._handle_error(e)
+    
+    
+    def _is_view_creation_query(self) -> bool:
+        """Check if the query creates a view."""
+        query_normalized = self.query.strip().upper()
+        return (query_normalized.startswith('CREATE VIEW') or 
+                query_normalized.startswith('CREATE TEMP VIEW') or 
+                query_normalized.startswith('CREATE TEMPORARY VIEW'))
+    
+    def _handle_view_creation(self) -> Dict[str, Any]:
+        """Handle view creation queries by querying the created view."""
+        view_name = self._extract_view_name()
+        if not view_name:
+            return {"message": "View created successfully.", "results": [], "row_count": 0}
+        
+        view_query = f"SELECT * FROM {view_name}"
+        view_results = self.db_handler.query_data(view_query)
+        
+        if isinstance(view_results, str):
+            # Error querying view
+            return {
+                "message": f"View '{view_name}' created successfully.",
+                "results": [],
+                "toolDisplayQuery": view_query,
+                "row_count": 0
+            }
+        
+        return self._format_view_response(view_name, view_query, view_results)
+    
+    def _extract_view_name(self) -> str:
+        """Extract view name from CREATE VIEW query."""
+        view_match = re.search(r'CREATE\s+(?:TEMP(?:ORARY)?\s+)?VIEW\s+(\w+)', 
+                             self.query, re.IGNORECASE)
+        return view_match.group(1) if view_match else ""
+    
+    def _format_view_response(self, view_name: str, view_query: str, view_results: QueryResult) -> Dict[str, Any]:
+        """Format the response for view creation."""
+        response = {
+            "message": f"View '{view_name}' created successfully. Showing contents:",
+            "results": view_results[:20] if len(view_results) > 20 else view_results,
+            "toolDisplayQuery": view_query,
+            "row_count": len(view_results)
+        }
+        
+        if len(view_results) > 20:
+            response["message"] += f" (showing first 20 of {len(view_results)} rows)"
+        
+        return response
+    
+    def _format_regular_response(self, results: QueryResult) -> Dict[str, Any]:
+        """Format response for regular SELECT queries."""
+        response = {
+            "results": results,
+            "toolDisplayQuery": self.query,
+            "row_count": len(results)
+        }
+        
+        return self._apply_result_truncation(response, results)
+    
+    def _apply_result_truncation(self, response: Dict[str, Any], results: QueryResult) -> Dict[str, Any]:
+        """Apply truncation logic and add appropriate messages."""
+        if len(results) == 0:
+            response["message"] = "Query executed successfully but returned no results."
+        elif len(results) > 20:
+            response["message"] = f"Results truncated. Showing first 20 of {len(results)} rows."
+            response["results"] = results[:20]
+        
+        return response
+    
+    def _handle_error(self, error: Exception) -> str:
+        """Handle exceptions and return error message."""
+        error_msg = f"Database query error: {str(error)}"
+        logger.error(error_msg)
+        return error_msg
+
 
 @tool
-def query_session_database(query: str, state: Annotated[dict, InjectedState]) -> Union[List[Dict], str]:
+def query_session_database(query: str, state: Annotated[Dict[str, Any], InjectedState]) -> QueryResponse:
     """
     Execute a SQL query on the session-specific SQLite database.
 
@@ -76,76 +191,12 @@ def query_session_database(query: str, state: Annotated[dict, InjectedState]) ->
     Returns:
         Query results as a list of dictionaries, or an error message if the query fails
     """
+    executor = QueryExecutor(query, state)
+    return executor.execute_query()
 
-
-    try:
-        # Get thread_id from the injected state
-        thread_id = state.get("thread_id", "default")
-        
-        # Get or create the database handler for this session
-        db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
-        
-        # Execute the query
-        results = db_handler.query_data(query)
-        
-        # If it's an error message (string), return it
-        if isinstance(results, str):
-            return results
-        
-        # Check if the query created a view
-        query_normalized = query.strip().upper()
-        if query_normalized.startswith('CREATE VIEW') or query_normalized.startswith('CREATE TEMP VIEW') or query_normalized.startswith('CREATE TEMPORARY VIEW'):
-            # Extract view name from the query
-            import re
-            view_match = re.search(r'CREATE\s+(?:TEMP(?:ORARY)?\s+)?VIEW\s+(\w+)', query, re.IGNORECASE)
-            if view_match:
-                view_name = view_match.group(1)
-                # Query the view to return its contents
-                view_query = f"SELECT * FROM {view_name}"
-                view_results = db_handler.query_data(view_query)
-                
-                if isinstance(view_results, str):
-                    # If error querying view, still report success but note the issue
-                    response = {
-                        "message": f"View '{view_name}' created successfully.",
-                        "results": [],
-                        "toolDisplayQuery": view_query,
-                        "row_count": 0
-                    }
-                else:
-                    response = {
-                        "message": f"View '{view_name}' created successfully. Showing contents:",
-                        "results": view_results[:20] if len(view_results) > 20 else view_results,
-                        "toolDisplayQuery": view_query,
-                        "row_count": len(view_results)
-                    }
-                    if len(view_results) > 20:
-                        response["message"] += f" (showing first 20 of {len(view_results)} rows)"
-                
-                return response
-        
-        # Format results for display and include toolDisplayQuery for frontend tables
-        response = {
-            "results": results,
-            "toolDisplayQuery": query,
-            "row_count": len(results)
-        }
-        
-        if len(results) == 0:
-            response["message"] = "Query executed successfully but returned no results."
-        elif len(results) > 20:
-            response["message"] = f"Results truncated. Showing first 20 of {len(results)} rows."
-            response["results"] = results[:20]
-            
-        return response
-            
-    except Exception as e:
-        error_msg = f"Database query error: {str(e)}"
-        logger.error(error_msg)
-        return error_msg
 
 # Helper function for the agent to use when downloading data
-def store_downloaded_data(json_data: Union[List[Dict], Dict], table_name: str, thread_id: str) -> bool:
+def store_downloaded_data(json_data: Union[QueryResult, Dict[str, Any]], table_name: str, thread_id: str) -> bool:
     """
     Helper function to store downloaded data in the session database.
     This is called by other tools (like download_dataset) to save data.
@@ -158,8 +209,7 @@ def store_downloaded_data(json_data: Union[List[Dict], Dict], table_name: str, t
     Returns:
         True if successful, False otherwise
     """
-    # try:
     db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
     verbose = True  # Default verbose for store_downloaded_data since it doesn't have state
     log("🗄️ DB Handler initialized", verbose)
-    return db_handler.write_data(json_data, table_name) 
+    return db_handler.write_data(json_data, table_name)
