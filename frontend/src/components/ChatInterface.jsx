@@ -3,6 +3,7 @@ import { useChatContext } from '../context/ChatContext';
 import { streamChat } from '../services/api';
 import HumanMessage from './HumanMessage';
 import AIMessage from './AIMessage';
+import AIThinkingMessage from './AIThinkingMessage';
 import ToolResult from './ToolResult';
 import ToolCall from './ToolCall';
 import QuestionInput from './QuestionInput';
@@ -118,11 +119,10 @@ const ChatInterface = () => {
         return <HumanMessage key={index} content={message.content} />;
         
       case 'ai':
-      case 'ai_thinking':
-        return <AIMessage key={index} content={message.content} isFinal={false} />;
+        return <AIThinkingMessage key={index} content={message.content} />;
         
       case 'ai_summary':
-        return <AIMessage key={index} content={message.content} isFinal={true} />;
+        return <AIMessage key={index} content={message.content} />;
         
       case 'tool_call':
         return (

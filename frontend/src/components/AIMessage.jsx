@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 
-const AIMessage = ({ content, isFinal }) => {
+const AIMessage = ({ content }) => {
   if (!content) return null;
 
-  const className = isFinal ? "message-element ai-summary" : "message-element ai-message";
+  const className = "message-element ai-summary";
 
   return (
     <div className={className}>

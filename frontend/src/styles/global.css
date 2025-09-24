@@ -232,3 +232,76 @@ body {
   background-color: var(--hover-color);
   font-weight: 600;
 }
+
+/* AI Thinking Message Styles */
+.ai-thinking-container {
+  margin: var(--spacing-md) 0;
+  max-width: 85%;
+}
+
+.ai-thinking-collapsed {
+  color: #888;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius);
+  transition: color 0.2s ease;
+}
+
+.ai-thinking-collapsed:hover {
+  color: #666;
+}
+
+.ai-thinking-expanded {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--border-radius);
+  padding: var(--spacing-md);
+}
+
+.ai-thinking-header {
+  margin-bottom: var(--spacing-sm);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.ai-thinking-toggle {
+  color: #666;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.ai-thinking-toggle:hover {
+  color: #444;
+}
+
+.ai-thinking-content {
+  color: #999;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height);
+}
+
+.ai-thinking-content h3 {
+  color: #777;
+  margin-top: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  font-weight: 500;
+}
+
+.ai-thinking-content p {
+  margin-bottom: var(--spacing-sm);
+}
+
+.ai-thinking-content ul,
+.ai-thinking-content ol {
+  margin-left: var(--spacing-lg);
+  margin-bottom: var(--spacing-sm);
+  color: #999;
+}
+
+.ai-thinking-content li {
+  margin-bottom: var(--spacing-xs);
+  padding-left: var(--spacing-xs);
+}
