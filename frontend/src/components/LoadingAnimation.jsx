@@ -41,7 +41,12 @@ const SFLoadingAnimation = () => {
           <span
             key={index}
             className="text-6xl inline-block cursor-pointer hover:scale-125 transition-transform duration-200"
-            style={{ ...waveAnimation(index * 0.12), display: 'inline-block' }}
+            style={{ 
+              ...waveAnimation(index * 0.12), 
+              display: 'inline-block',
+              fontSize: '64px',
+              transformOrigin: 'bottom center'
+            }}
           >
             {emoji}
           </span>
@@ -51,10 +56,16 @@ const SFLoadingAnimation = () => {
       {/* Loading text with shimmer */}
       <div className="text-center">
         <p 
-          className="text-gray-700 text-xl font-semibold bg-gradient-to-r from-gray-700 via-blue-600 to-gray-700 bg-clip-text text-transparent bg-[length:200%_auto]"
+          className="text-gray-700 text-xl font-semibold"
           style={{
+            fontSize: '28px',
+            fontWeight: 600,
             animation: 'shimmer 3s linear infinite',
             backgroundSize: '200% auto',
+            backgroundImage: 'linear-gradient(90deg, #374151, #2563eb, #374151)',
+            WebkitBackgroundClip: 'text',
+            backgroundClip: 'text',
+            color: 'transparent'
           }}
         >
           Analyzing San Francisco data
