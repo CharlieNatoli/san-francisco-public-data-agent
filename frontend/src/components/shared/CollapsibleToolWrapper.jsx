@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 const CollapsibleToolWrapper = ({ 
   title, 
@@ -6,6 +6,17 @@ const CollapsibleToolWrapper = ({
   children 
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+
+  useEffect(() => {
+    const handleToggleAll = (event) => {
+      setIsExpanded(event.detail.expand);
+    };
+
+    window.addEventListener('toggleAllCollapsible', handleToggleAll);
+    return () => {
+      window.removeEventListener('toggleAllCollapsible', handleToggleAll);
+    };
+  }, []);
 
   const handleToggle = () => {
     setIsExpanded(!isExpanded);

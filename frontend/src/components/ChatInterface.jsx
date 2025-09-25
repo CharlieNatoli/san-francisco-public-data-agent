@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { renderMessage } from '../utils/messageRenderer.jsx';
 import QuestionInput from './QuestionInput';
 import SFLoadingAnimation from './LoadingAnimation';
+import CollapseExpandAllButton from './CollapseExpandAllButton';
 
 const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
   const conversationEndRef = useRef(null);
@@ -12,6 +13,7 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
 
   return (
     <div className="container">
+      <CollapseExpandAllButton messages={messages} />
       <div className="conversation-container">
         {messages.length === 0 && !isLoading && (
           <div style={{ 

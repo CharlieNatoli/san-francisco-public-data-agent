@@ -1,8 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 
 const AIThinkingMessage = ({ content }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+
+  useEffect(() => {
+    const handleToggleAll = (event) => {
+      setIsExpanded(event.detail.expand);
+    };
+
+    window.addEventListener('toggleAllCollapsible', handleToggleAll);
+    return () => {
+      window.removeEventListener('toggleAllCollapsible', handleToggleAll);
+    };
+  }, []);
 
   if (!content) return null;
 
