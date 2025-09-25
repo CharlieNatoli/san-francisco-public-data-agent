@@ -28,14 +28,15 @@ class RateLimiter:
     Only active in production environment.
     """
     
-    def __init__(self, daily_limit: int = 2):
+    def __init__(self, daily_limit: int = 10, endpoint_name: str = "default"):
         """Initialize rate limiter."""
         self.environment = get_environment()
         self.enabled = self.environment == 'production'
         self.daily_limit = daily_limit
+        self.endpoint_name = endpoint_name
         self.secrets_manager = SecretsManager()
         
-        log(f"🚦 RateLimiter initialized. Enabled: {self.enabled} (env: {self.environment})", True)
+        log(f"🚦 RateLimiter ({endpoint_name}) initialized. Enabled: {self.enabled} (env: {self.environment}), Limit: {daily_limit}", True)
         
         if self.enabled:
             # FAIL LOUDLY if configuration is missing
@@ -88,12 +89,13 @@ class RateLimiter:
                     # First request from this IP today
                     transaction.set(doc_ref, {
                         'ip_address': ip_address,
+                        'endpoint': self.endpoint_name,
                         'daily_count': 1,
                         'date': today,
                         'first_request_at': current_time,
                         'last_request_at': current_time
                     })
-                    log(f"🚦 First request from {ip_address} today", True)
+                    log(f"🚦 First request from {ip_address} today for {self.endpoint_name}", True)
                     return
                 
                 data = doc.to_dict()
@@ -104,9 +106,10 @@ class RateLimiter:
                         'daily_count': 1,
                         'date': today,
                         'first_request_at': current_time,
-                        'last_request_at': current_time
+                        'last_request_at': current_time,
+                        'endpoint': self.endpoint_name
                     })
-                    log(f"🚦 Reset counter for {ip_address} (new day)", True)
+                    log(f"🚦 Reset counter for {ip_address} (new day) for {self.endpoint_name}", True)
                     return
                 
                 # Same day - check limit
@@ -127,10 +130,10 @@ class RateLimiter:
                     'daily_count': current_count + 1,
                     'last_request_at': current_time
                 })
-                log(f"🚦 Request {current_count + 1}/{self.daily_limit} from {ip_address}", True)
+                log(f"🚦 Request {current_count + 1}/{self.daily_limit} from {ip_address} for {self.endpoint_name}", True)
             
-            # Execute transaction
-            doc_ref = self.db.collection('rate_limits').document(ip_address)
+            # Execute transaction - use endpoint-specific document
+            doc_ref = self.db.collection('rate_limits').document(f"{ip_address}_{self.endpoint_name}")
             transaction = self.db.transaction()
             update_rate_limit(transaction, doc_ref)
             
@@ -148,12 +151,13 @@ class RateLimiter:
             return None
         
         try:
-            doc_ref = self.db.collection('rate_limits').document(ip_address)
+            doc_ref = self.db.collection('rate_limits').document(f"{ip_address}_{self.endpoint_name}")
             doc = doc_ref.get()
             
             if not doc.exists:
                 return {
                     'ip_address': ip_address,
+                    'endpoint': self.endpoint_name,
                     'daily_count': 0,
                     'daily_limit': self.daily_limit,
                     'remaining': self.daily_limit,
@@ -165,6 +169,7 @@ class RateLimiter:
             
             return {
                 'ip_address': ip_address,
+                'endpoint': self.endpoint_name,
                 'daily_count': current_count,
                 'daily_limit': self.daily_limit,
                 'remaining': max(0, self.daily_limit - current_count),
@@ -178,5 +183,6 @@ class RateLimiter:
             return None
 
 
-# Global instance for the application
-rate_limiter = RateLimiter()
+# Global instances for different endpoints
+rate_limiter = RateLimiter(daily_limit=10, endpoint_name="agent_chat")
+query_rate_limiter = RateLimiter(daily_limit=10, endpoint_name="query_database")

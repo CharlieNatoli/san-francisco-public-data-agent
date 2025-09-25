@@ -35,6 +35,28 @@ export const useTableData = (toolDisplayQuery) => {
         })
       });
 
+      if (!response.ok) {
+        if (response.status === 429) {
+          // Rate limit exceeded - parse the response for details
+          try {
+            const rateLimitInfo = await response.json();
+            console.log('🚦 Query DB received rateLimitInfo:', rateLimitInfo);
+            const rateLimitError = new Error('Rate limit exceeded');
+            rateLimitError.isRateLimit = true;
+            rateLimitError.rateLimitData = rateLimitInfo.detail;
+            setError(rateLimitError);
+            setData([]);
+            return;
+          } catch (parseError) {
+            console.log('🚦 Failed to parse query rate limit response:', parseError);
+            setError('Rate limit exceeded for database queries');
+            setData([]);
+            return;
+          }
+        }
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       const result = await response.json();
       
       if (result.success) {
@@ -47,7 +69,11 @@ export const useTableData = (toolDisplayQuery) => {
         setData([]);
       }
     } catch (err) {
-      setError(`Network error: ${err.message}`);
+      if (err.isRateLimit) {
+        setError(err);
+      } else {
+        setError(`Network error: ${err.message}`);
+      }
       setData([]);
     } finally {
       setLoading(false);

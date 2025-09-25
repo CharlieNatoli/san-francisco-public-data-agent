@@ -14,7 +14,7 @@ import re
 from datetime import datetime
 from contextlib import asynccontextmanager
 from src.invoke_agent import process_question 
-from src.rate_limiter import rate_limiter, RateLimitExceeded
+from src.rate_limiter import rate_limiter, query_rate_limiter, RateLimitExceeded
 from fastapi.responses import ORJSONResponse
 
 # Lifespan context manager for startup/shutdown
@@ -229,32 +229,48 @@ async def agent_chat(request: ChatRequest, http_request: Request):
     )
 
 @app.post("/query_database")
-async def query_database(request: DatabaseQueryRequest):
+async def query_database(request: DatabaseQueryRequest, http_request: Request):
     """
     Execute a SQL query on the session-specific database with pagination support.
     Used by frontend components to display table data.
     """
     from src.database import TemporaryDatabaseHandler
-
-    # try: 
-    #     http_request = request.headers
-    #     client_ip = (
-    #         http_request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or
-    #         http_request.headers.get("X-Real-IP") or
-    #         getattr(http_request.client, "host", None)
-    #     )
-    #     await rate_limiter.check_and_increment(client_ip)
-    # except RateLimitExceeded as e:
-    #     raise HTTPException(
-    #         status_code=429,
-    #         detail={
-    #             "error": "Rate limit exceeded",
-    #             "message": str(e),
-    #             "ip_address": e.ip_address,
-    #             "daily_limit": e.daily_limit,
-    #             "reset_time": e.reset_time
-    #         }
-    #     )
+    
+    # Extract client IP and check rate limit for query database endpoint
+    client_ip = (
+        http_request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or
+        http_request.headers.get("X-Real-IP") or
+        getattr(http_request.client, "host", None)
+    )
+    
+    # Check query database rate limit BEFORE processing request
+    try:
+        await query_rate_limiter.check_and_increment(client_ip)
+    except RateLimitExceeded as e:
+        print(f"🚦 Query DB API sending reset_time: {e.reset_time} (type: {type(e.reset_time)})")
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "error": "Rate limit exceeded",
+                "message": str(e),
+                "ip_address": e.ip_address,
+                "daily_limit": e.daily_limit,
+                "current_count": e.current_count,
+                "remaining": e.remaining,
+                "reset_time": e.reset_time,
+                "first_request_at": e.first_request_at,
+                "endpoint": "query_database"
+            }
+        )
+    except RuntimeError as e:
+        # Rate limiting system failure - fail loudly
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "Rate limiting system error",
+                "message": str(e)
+            }
+        )
 
     try:
         # Get the database handler for this session

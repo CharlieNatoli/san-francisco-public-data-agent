@@ -2,6 +2,7 @@ import React from 'react';
 import { useTableData } from '../../hooks/useTableData';
 import TableView from './TableView';
 import TablePagination from './TablePagination';
+import RateLimitError from './RateLimitError';
 
 const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“Š" }) => {
   const {
@@ -33,6 +34,11 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
   }
 
   if (error) {
+    // Handle rate limit errors specially
+    if (error.isRateLimit) {
+      return <RateLimitError rateLimitData={error.rateLimitData} />;
+    }
+    
     return (
       <div className="message-element tool-result">
         <div className="message-header message-header--error">
@@ -40,7 +46,7 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ðŸ“
           Error Loading Data
         </div>
         <div className="message-content message-content--error">
-          {error}
+          {error.message || error}
         </div>
       </div>
     );
