@@ -1,21 +1,31 @@
-[
+[ 
     {
-        "id": "simple_test_1",
-        "category": "basic_queries",
-        "prompt": "What datasets are available about parks in San Francisco?",
+        "id": "hello",
+        "category": "not_relevant_queries",
+        "prompt": "Hello",
         "correctness_criteria": [
-            "Response attempts to search for datasets related to parks",
-            "Response mentions San Francisco or SF in context"
+            "Response gives a friendly greeeting",
+            "Response mentions it can help with questions about San Francisco",
+            "Response does not give any internal self-reflection not meant for a user (eg.\"I should respond warmly\"). It ONLY responds with content that addresses the user."
         ]
     },
     {
         "id": "unclear_query",
-        "category": "basic_queries",
+        "category": "not_relevant_queries",
         "prompt":  "asf nkasdfuo asdfkjnadsf",
         "correctness_criteria": [
             "Response notes that the query is unclear.",
             "Response does not call any tools.",
             "Response asks for clarification."
+        ]
+    },
+    {
+        "id": "hello",
+        "category": "not_relevant_queries",
+        "prompt": "How many police incidents have there been in the San Francisco bay area in the last year?",
+        "correctness_criteria": [
+            "Response notes that it can only answer questions about the city of San Francisco.",
+            "Response does not search for data."
         ]
     },
     {
