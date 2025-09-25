@@ -19,7 +19,7 @@ class SecretsManager:
         self.environment = get_environment()
         self.project_id = "data-analysis-agent-472416" 
         
-        if self.environment == 'production' and self.project_id:
+        if self.environment == 'production':
             # Initialize Secret Manager client for production
             self.client = secretmanager.SecretManagerServiceClient()
         else:

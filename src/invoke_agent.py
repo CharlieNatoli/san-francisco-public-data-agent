@@ -2,9 +2,9 @@ from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from typing import Dict, Any, Optional
 from .chat_agent import create_agent_graph
 from .message_types import MessageType
-from .database.tracking_database_manager import tracking_db
+from .database.tracking_database_manager import TrackingDatabaseManager
 
-async def stream_answer(agent_app, initial_state, config):
+async def stream_answer(agent_app, initial_state, tracking_db, config):
     """
     Stream the agent execution by converting LangChain messages to flat message format.
     """
@@ -123,6 +123,7 @@ async def process_question(question: str, thread_id: str = "default", verbose: b
     Yields:
         Flat message dictionaries with type, content, and metadata
     """
+    tracking_db = TrackingDatabaseManager()
     # Initialize conversation tracking
     tracking_db.start_conversation(
         thread_id=thread_id,
@@ -182,5 +183,5 @@ async def process_question(question: str, thread_id: str = "default", verbose: b
             "thread_id": thread_id  # Pass thread_id for database tools
         }
     
-    async for event in stream_answer(agent_app, initial_state, config):
+    async for event in stream_answer(agent_app, initial_state, tracking_db, config):
         yield event

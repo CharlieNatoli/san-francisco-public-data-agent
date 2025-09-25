@@ -21,6 +21,8 @@ class TrackingDatabaseManager:
         self.environment = get_environment()
         self.enabled = self.environment == 'production'
         self.secrets_manager = SecretsManager()
+
+        log(f"🛤 TrackingDatabaseManager initialized. Enabled: {self.enabled} (env: {self.environment})", True)
         
         if self.enabled:
             self.project_id = self.secrets_manager.project_id
@@ -207,7 +209,3 @@ class TrackingDatabaseManager:
     def close(self):
         """Close database connections (no-op for Firestore)."""
         pass
-
-
-# Global instance for the application
-tracking_db = TrackingDatabaseManager()
