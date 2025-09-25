@@ -179,3 +179,11 @@ python run_tests.py -v
 # Install test dependencies
 pip install -r test-requirements.txt
 ```
+
+
+# Running evals
+
+```
+python evals/run_evals.py
+```
+

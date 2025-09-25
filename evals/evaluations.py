@@ -76,7 +76,7 @@ class ScenarioResult:
 
 
 @dataclass
-class BenchmarkRun:
+class EvaluationRun:
     run_id: str
     description: str
     timestamp: str
@@ -272,28 +272,28 @@ def calculate_summary(results: List[ScenarioResult]) -> Dict[str, Any]:
     }
 
 
-async def run_benchmarks(
+async def run_evaluations(
     scenarios_file: str = "scenarios.json",
-    description: str = "Benchmark run",
+    description: str = "Evaluation run",
     verbose: bool = False
-) -> BenchmarkRun:
+) -> EvaluationRun:
     """
-    Run benchmarks on a set of scenarios.
+    Run evaluations on a set of scenarios.
     
     Args:
         scenarios_file: Path to JSON file containing scenarios
-        description: Description of this benchmark run
+        description: Description of this evaluation run
         verbose: Whether to show agent debug logs (default False)
         
     Returns:
-        BenchmarkRun object with all results
+        EvaluationRun object with all results
     """
     # Generate unique run ID
     run_id = datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + str(uuid4())[:8]
     timestamp = datetime.now().isoformat()
     
     # Setup results directory
-    results_dir = Path("notebooks/benchmarking_results") / run_id
+    results_dir = Path("evals/evaluations_results") / run_id
     results_dir.mkdir(parents=True, exist_ok=True)
     
     # Load scenarios
@@ -318,7 +318,7 @@ async def run_benchmarks(
         
         try:
             # Run agent
-            thread_id = f"benchmark_{run_id}_{scenario.id}"
+            thread_id = f"evaluation_{run_id}_{scenario.id}"
             agent_response, step_count, time_elapsed = await collect_agent_response(
                 scenario.prompt, 
                 thread_id,
@@ -387,7 +387,7 @@ async def run_benchmarks(
     
     # Print summary
     print("\n" + "="*50)
-    print("BENCHMARK SUMMARY")
+    print("EVALUATION SUMMARY")
     print("="*50)
     print(f"Overall Pass Rate: {summary['overall_pass_rate']*100:.1f}% ({summary['passed']}/{summary['total_scenarios']})")
     print(f"Errors: {summary['errors']}")
@@ -398,8 +398,8 @@ async def run_benchmarks(
     for category, stats in summary['category_stats'].items():
         print(f"  {category}: {stats['pass_rate']*100:.1f}% ({stats['passed']}/{stats['total']})")
     
-    # Create benchmark run object
-    benchmark_run = BenchmarkRun(
+    # Create evaluation run object
+    evaluation_run = EvaluationRun(
         run_id=run_id,
         description=description,
         timestamp=timestamp,
@@ -411,8 +411,8 @@ async def run_benchmarks(
     # Save complete results
     complete_results_file = results_dir / "complete_results.json"
     with open(complete_results_file, 'w') as f:
-        json.dump(benchmark_run.to_dict(), f, indent=2)
+        json.dump(evaluation_run.to_dict(), f, indent=2)
     
     print(f"\nComplete results saved to: {complete_results_file}")
     
-    return benchmark_run
+    return evaluation_run

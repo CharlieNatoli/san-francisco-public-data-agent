@@ -11,7 +11,7 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent.parent))
 
-from notebooks.benchmarking import run_benchmarks
+from evals.evaluations import run_evaluations
 
 async def main():
     """Run a quick test of the benchmarking system."""
@@ -20,7 +20,7 @@ async def main():
     
     try:
         # Run benchmarks with test scenarios
-        result = await run_benchmarks(
+        result = await run_evaluations(
             scenarios_file="notebooks/test_scenarios.json",
             description="Test run - verifying benchmarking system works",
             verbose=False

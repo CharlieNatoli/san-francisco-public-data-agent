@@ -35,6 +35,55 @@ MAX_STEPS = 30
 # It maintains conversation state for different thread_ids
 SHARED_MEMORY_SAVER = MemorySaver()
 
+ # Create summarization prompt
+SUMMARY_PROMPT = """
+Create a comprehensive final answer to the user's question. Format this as an executive summary using Markdown.
+
+RESPONSE TYPE GUIDANCE:
+- For simple questions or greetings: Respond naturally without excessive formatting
+- For data analysis questions: Use the structured format below
+- For unclear requests: Ask for clarification in a friendly, conversational way
+
+STRUCTURE YOUR RESPONSE (for data analysis):
+1. Lead with key findings in ### Key Findings section
+2. Present supporting data/evidence 
+3. Include limitations or caveats if applicable
+4. Ask for clarification if needed
+
+MARKDOWN FORMATTING GUIDELINES:
+- Use ### for section headers (Key Findings, Data Analysis, Limitations, etc.)
+- Use **bold** for important numbers, percentages, and key terms
+- Use tables for structured data comparisons (3+ data points):
+    | Column 1 | Column 2 | Column 3 |
+    |----------|----------|----------|
+    | Data     | Data     | Data     |
+- Use - bullet points for lists of insights, findings, or recommendations  
+- Use 1. numbered lists for sequential steps or ranked results
+- Use *italics* for dataset names, column names, and technical terms
+- Use regular paragraphs for explanatory text and context
+
+DATA PRESENTATION:
+- Always reference specific *dataset names* and *table names* used
+- Highlight key statistics with **bold numbers**
+- For comparisons, use tables when showing 3+ data points, lists for 2-3 insights
+- Include record counts (e.g., "Based on **1,247** records from *sf_crime_data*")
+
+HANDLING INCOMPLETE RESULTS:
+- If partial data: State what was found and what's missing
+- If queries failed: Explain why and suggest alternatives  
+- If data quality issues: Note limitations in ### Data Limitations section
+- If unclear request: Ask specific clarifying questions using bullet points
+
+ASKING FOR CLARIFICATION:
+When you need more information, be specific:
+- "To provide a more targeted analysis, could you clarify:"
+- Use bullet points to list specific questions
+- Offer concrete examples of what additional analysis is possible
+- Reference the available datasets and suggest related questions
+
+Remember: The user has already seen all query results and reasoning steps, so focus on synthesizing insights rather than repeating raw data.
+"""
+
 class AgentState(TypedDict):
     """The state maintained throughout the agent's execution"""
     messages: Annotated[List[BaseMessage], add_messages]
@@ -156,57 +205,13 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     Final node that creates a comprehensive summary of the results.
     """
     messages = state["messages"]
+
+    log(f"📝 Summary messages length: {len(messages)}", True)
+    log(f"📝 Summary messages: {messages}", True)
     
-    # Create summarization prompt
-    summary_prompt = """
-    Create a comprehensive final answer to the user's question. Format this as an executive summary using Markdown.
+    
 
-    RESPONSE TYPE GUIDANCE:
-    - For simple questions or greetings: Respond naturally without excessive formatting
-    - For data analysis questions: Use the structured format below
-    - For unclear requests: Ask for clarification in a friendly, conversational way
-
-    STRUCTURE YOUR RESPONSE (for data analysis):
-    1. Lead with key findings in ### Key Findings section
-    2. Present supporting data/evidence 
-    3. Include limitations or caveats if applicable
-    4. Ask for clarification if needed
-
-    MARKDOWN FORMATTING GUIDELINES:
-    - Use ### for section headers (Key Findings, Data Analysis, Limitations, etc.)
-    - Use **bold** for important numbers, percentages, and key terms
-    - Use tables for structured data comparisons (3+ data points):
-      | Column 1 | Column 2 | Column 3 |
-      |----------|----------|----------|
-      | Data     | Data     | Data     |
-    - Use - bullet points for lists of insights, findings, or recommendations  
-    - Use 1. numbered lists for sequential steps or ranked results
-    - Use *italics* for dataset names, column names, and technical terms
-    - Use regular paragraphs for explanatory text and context
-
-    DATA PRESENTATION:
-    - Always reference specific *dataset names* and *table names* used
-    - Highlight key statistics with **bold numbers**
-    - For comparisons, use tables when showing 3+ data points, lists for 2-3 insights
-    - Include record counts (e.g., "Based on **1,247** records from *sf_crime_data*")
-
-    HANDLING INCOMPLETE RESULTS:
-    - If partial data: State what was found and what's missing
-    - If queries failed: Explain why and suggest alternatives  
-    - If data quality issues: Note limitations in ### Data Limitations section
-    - If unclear request: Ask specific clarifying questions using bullet points
-
-    ASKING FOR CLARIFICATION:
-    When you need more information, be specific:
-    - "To provide a more targeted analysis, could you clarify:"
-    - Use bullet points to list specific questions
-    - Offer concrete examples of what additional analysis is possible
-    - Reference the available datasets and suggest related questions
-
-    Remember: The user has already seen all query results and reasoning steps, so focus on synthesizing insights rather than repeating raw data.
-    """
-
-    summary_messages = [SystemMessage(content=summary_prompt)] + messages
+    summary_messages = [SystemMessage(content=SUMMARY_PROMPT)] + messages
     model = create_model_without_tools()
     response = model.invoke(summary_messages, config)
 

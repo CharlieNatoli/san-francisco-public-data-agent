@@ -2,8 +2,7 @@
 .env
 
 **/__pycache__/** 
-**/__pycache__/* 
-data/** 
+**/__pycache__/*  
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -16,6 +15,8 @@ notebooks/sample_data/*
 notebooks/benchmarking_results/*
 
 databases/*
+
+evals/eval_results/*
 
 # Keep the directories with .gitkeep
 !notebooks/data/.gitkeep
