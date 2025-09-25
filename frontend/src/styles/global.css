@@ -86,7 +86,7 @@ body {
   padding: var(--spacing-lg) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-lg);
+  gap: var(--spacing-xs); /* Tight spacing - 4px like single-space with slight breathing room */
   min-height: 0;
 }
 
@@ -274,15 +274,15 @@ body {
 
 /* AI Thinking Message Styles */
 .ai-thinking-container {
-  margin: var(--spacing-md) 0;
+  margin: 0; /* Let conversation-container gap handle spacing */
   max-width: 85%;
 }
 
 .ai-thinking-collapsed {
   color: #888;
-  font-size: 13px;
+  font-size: 14px; /* Increased from 13px to match tool wrappers */
   cursor: pointer;
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: 2px var(--spacing-md); /* Minimal vertical padding for tighter spacing */
   border-radius: var(--border-radius);
   transition: color 0.2s ease;
 }
@@ -296,7 +296,7 @@ body {
   border: none;
   cursor: pointer;
   border-radius: var(--border-radius);
-  padding: var(--spacing-md);
+  padding: 4px var(--spacing-md); /* Reduced vertical padding for tighter spacing */
 }
 
 .ai-thinking-header {
@@ -307,7 +307,7 @@ body {
 
 .ai-thinking-toggle {
   color: #666;
-  font-size: 11px;
+  font-size: 12px; /* Increased from 11px to match tool wrappers */
   cursor: pointer;
   transition: color 0.2s ease;
 }
@@ -318,7 +318,7 @@ body {
 
 .ai-thinking-content {
   color: #999;
-  font-size: 13px;
+  font-size: 14px; /* Increased from 13px */
   line-height: var(--line-height);
 }
 
@@ -513,7 +513,7 @@ body {
 }
 
 .table-cell {
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: 2px var(--spacing-md); /* Minimal vertical padding for tighter spacing */
   border-bottom: 1px solid var(--border-light);
   color: var(--primary-color);
   vertical-align: top;
@@ -618,4 +618,70 @@ body {
   font-weight: bold;
   margin-bottom: var(--spacing-md);
   color: var(--secondary-color);
+}
+
+/* Collapsible Tool Wrapper Styles */
+.collapsible-tool-wrapper {
+  margin: 0; /* Let conversation-container gap handle spacing */
+  max-width: 85%;
+}
+
+/* Override message-element spacing for collapsible wrappers */
+.collapsible-tool-wrapper .message-element + .message-element {
+  margin-top: 0; /* Remove extra spacing inside collapsible wrappers */
+}
+
+.collapsible-tool-wrapper .message-element {
+  margin: 0; /* Remove all margins from message elements inside wrappers */
+}
+
+.collapsible-tool-collapsed {
+  color: #777; /* Slightly darker than AI thinking (#888) */
+  font-size: 14px; /* Increased to match AI thinking */
+  cursor: pointer;
+  padding: 2px var(--spacing-md); /* Minimal vertical padding for tighter spacing */
+  border-radius: var(--border-radius);
+  transition: color 0.2s ease;
+}
+
+.collapsible-tool-collapsed:hover {
+  color: #555; /* Slightly darker than AI thinking (#666) */
+}
+
+.collapsible-tool-expanded {
+  background-color: transparent;
+  border: none;
+  cursor: default;
+  border-radius: var(--border-radius);
+  padding: 4px var(--spacing-md); /* Reduced vertical padding for tighter spacing */
+}
+
+.collapsible-tool-header {
+  margin-bottom: var(--spacing-sm);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.collapsible-tool-toggle {
+  color: #555; /* Slightly darker than AI thinking (#666) */
+  font-size: 12px; /* Increased to match AI thinking */
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.collapsible-tool-toggle:hover {
+  color: #333; /* Slightly darker than AI thinking (#444) */
+}
+
+.collapsible-tool-content {
+  /* Content will inherit styles from the wrapped component */
+}
+
+.collapsible-tool-prefix {
+  font-weight: 600; /* Slightly bolder text */
+  margin-right: var(--spacing-xs);
+}
+
+.collapsible-tool-title {
+  font-weight: normal;
 }
