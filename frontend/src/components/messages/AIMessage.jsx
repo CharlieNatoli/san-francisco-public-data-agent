@@ -16,4 +16,4 @@ const AIMessage = ({ content }) => {
   );
 };
 
-export default AIMessage;
+export default React.memo(AIMessage);

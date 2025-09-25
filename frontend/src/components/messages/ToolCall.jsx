@@ -1,8 +1,8 @@
 import React from 'react';
-import DownloadDatasetCall from './tools/DownloadDatasetCall';
-import SearchDatasetCall from './tools/SearchDatasetCall';
-import QueryDatabaseCall from './tools/QueryDatabaseCall';
-import GenericToolCall from './tools/GenericToolCall';
+import DownloadDatasetCall from '../tools/DownloadDatasetCall';
+import SearchDatasetCall from '../tools/SearchDatasetCall';
+import QueryDatabaseCall from '../tools/QueryDatabaseCall';
+import GenericToolCall from '../tools/GenericToolCall';
 
 const ToolCall = ({ content, toolName }) => {
 

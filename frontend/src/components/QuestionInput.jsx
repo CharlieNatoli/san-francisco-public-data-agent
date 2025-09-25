@@ -51,4 +51,4 @@ const QuestionInput = ({ onSubmit, disabled }) => {
   );
 };
 
-export default QuestionInput;
+export default React.memo(QuestionInput);

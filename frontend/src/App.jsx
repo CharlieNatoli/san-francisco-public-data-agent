@@ -1,12 +1,12 @@
 import React from 'react';
 import { ChatProvider } from './context/ChatContext';
-import ChatInterface from './components/ChatInterface';
+import ChatContainer from './components/ChatContainer';
 import './styles/global.css';
 
 function App() {
   return (
     <ChatProvider>
-      <ChatInterface />
+      <ChatContainer />
     </ChatProvider>
   );
 }

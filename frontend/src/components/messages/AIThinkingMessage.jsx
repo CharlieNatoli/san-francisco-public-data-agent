@@ -39,4 +39,4 @@ const AIThinkingMessage = ({ content }) => {
   );
 };
 
-export default AIThinkingMessage;
+export default React.memo(AIThinkingMessage);

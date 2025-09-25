@@ -8,4 +8,4 @@ const HumanMessage = ({ content }) => {
   );
 };
 
-export default HumanMessage;
+export default React.memo(HumanMessage);

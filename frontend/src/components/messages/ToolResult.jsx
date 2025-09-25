@@ -1,8 +1,8 @@
 import React from 'react';
-import DownloadDatasetResult from './tools/DownloadDatasetResult';
-import SearchDatasetResult from './tools/SearchDatasetResult';
-import QueryDatabaseResult from './tools/QueryDatabaseResult';
-import GenericToolResult from './tools/GenericToolResult';
+import DownloadDatasetResult from '../tools/DownloadDatasetResult';
+import SearchDatasetResult from '../tools/SearchDatasetResult';
+import QueryDatabaseResult from '../tools/QueryDatabaseResult';
+import GenericToolResult from '../tools/GenericToolResult';
 
 const ToolResult = ({ content, toolName }) => {
   // Route to appropriate tool-specific component based on tool name
