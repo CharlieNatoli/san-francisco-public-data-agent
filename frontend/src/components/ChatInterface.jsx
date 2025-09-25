@@ -3,6 +3,7 @@ import { renderMessage } from '../utils/messageRenderer.jsx';
 import QuestionInput from './QuestionInput';
 import SFLoadingAnimation from './LoadingAnimation';
 import CollapseExpandAllButton from './CollapseExpandAllButton';
+import RateLimitError from './shared/RateLimitError';
 import './ChatInterface.css';
 
 const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
@@ -49,9 +50,13 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
         )}
         
         {error && (
-          <div className="error-message">
-            Error: {error}
-          </div>
+          error.isRateLimit ? (
+            <RateLimitError rateLimitData={error.rateLimitData} />
+          ) : (
+            <div className="error-message">
+              Error: {error.message || error}
+            </div>
+          )
         )}
         
         <div ref={conversationEndRef} />

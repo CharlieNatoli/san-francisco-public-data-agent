@@ -15,6 +15,22 @@ export const streamChat = async (question, threadId, onMessage, onError) => {
     });
 
     if (!response.ok) {
+      if (response.status === 429) {
+        // Rate limit exceeded - parse the response for details
+        try {
+          const rateLimitInfo = await response.json();
+          const rateLimitError = new Error('Rate limit exceeded');
+          rateLimitError.isRateLimit = true;
+          rateLimitError.rateLimitData = rateLimitInfo.detail;
+          throw rateLimitError;
+        } catch (parseError) {
+          // Fallback if parsing fails
+          const rateLimitError = new Error('Rate limit exceeded');
+          rateLimitError.isRateLimit = true;
+          rateLimitError.rateLimitData = { daily_limit: 2, reset_time: 'midnight UTC' };
+          throw rateLimitError;
+        }
+      }
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 

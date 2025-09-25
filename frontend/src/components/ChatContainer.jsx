@@ -55,7 +55,8 @@ const EVENT_HANDLERS = {
   },
   
   error: (event, { setError, setIsLoading }) => {
-    setError(event.message);
+    const errorObj = new Error(event.message);
+    setError(errorObj);
     setIsLoading(false);
   }
 };
@@ -100,12 +101,12 @@ const ChatContainer = () => {
           }
         },
         (error) => {
-          setError(error.message);
+          setError(error);
           setIsLoading(false);
         }
       );
     } catch (err) {
-      setError(err.message);
+      setError(err);
       setIsLoading(false);
     }
   }, [threadId, addMessage, setIsLoading, setError, setThreadId]);

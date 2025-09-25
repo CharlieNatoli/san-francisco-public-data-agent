@@ -156,7 +156,7 @@ async def root():
         "endpoints": {
             "/agent_chat": "POST - Main chat endpoint (streaming)",
             "/health": "GET - Health check",
-            "/playground": "GET - Interactive playground",
+            "/query_database": "POST - Query session database",
             "/docs": "GET - Interactive API documentation"
         }
     }
@@ -169,30 +169,6 @@ async def health_check():
         "timestamp": datetime.now().isoformat()
     }
 
-@app.get("/rate_limit_status")
-async def rate_limit_status(http_request: Request):
-    """Check rate limit status for the requesting IP"""
-    # Extract client IP
-    client_ip = (
-        http_request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or
-        http_request.headers.get("X-Real-IP") or
-        getattr(http_request.client, "host", None)
-    )
-    
-    if not rate_limiter.is_enabled():
-        return {
-            "rate_limiting_enabled": False,
-            "environment": "development",
-            "message": "Rate limiting is disabled in development"
-        }
-    
-    stats = rate_limiter.get_usage_stats(client_ip)
-    
-    return {
-        "rate_limiting_enabled": True,
-        "environment": "production",
-        **stats
-    }
 
 @app.post("/agent_chat")
 async def agent_chat(request: ChatRequest, http_request: Request):
@@ -213,28 +189,31 @@ async def agent_chat(request: ChatRequest, http_request: Request):
     user_agent = http_request.headers.get("User-Agent")
     
     # Check rate limit BEFORE processing request
-    # try:
-    #     await rate_limiter.check_and_increment(client_ip)
-    # except RateLimitExceeded as e:
-    #     raise HTTPException(
-    #         status_code=429,
-    #         detail={
-    #             "error": "Rate limit exceeded",
-    #             "message": str(e),
-    #             "ip_address": e.ip_address,
-    #             "daily_limit": e.daily_limit,
-    #             "reset_time": e.reset_time
-    #         }
-    #     )
-    # except RuntimeError as e:
-    #     # Rate limiting system failure - fail loudly
-    #     raise HTTPException(
-    #         status_code=500,
-    #         detail={
-    #             "error": "Rate limiting system error",
-    #             "message": str(e)
-    #         }
-    #     )
+    try:
+        await rate_limiter.check_and_increment(client_ip)
+    except RateLimitExceeded as e:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "error": "Rate limit exceeded",
+                "message": str(e),
+                "ip_address": e.ip_address,
+                "daily_limit": e.daily_limit,
+                "current_count": e.current_count,
+                "remaining": e.remaining,
+                "reset_time": e.reset_time,
+                "first_request_at": e.first_request_at
+            }
+        )
+    except RuntimeError as e:
+        # Rate limiting system failure - fail loudly
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "Rate limiting system error",
+                "message": str(e)
+            }
+        )
     
     # Return streaming response with SSE
     return StreamingResponse(
@@ -256,25 +235,25 @@ async def query_database(request: DatabaseQueryRequest):
     """
     from src.database import TemporaryDatabaseHandler
 
-    try: 
-        http_request = request.headers
-        client_ip = (
-            http_request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or
-            http_request.headers.get("X-Real-IP") or
-            getattr(http_request.client, "host", None)
-        )
-        await rate_limiter.check_and_increment(client_ip)
-    except RateLimitExceeded as e:
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "error": "Rate limit exceeded",
-                "message": str(e),
-                "ip_address": e.ip_address,
-                "daily_limit": e.daily_limit,
-                "reset_time": e.reset_time
-            }
-        )
+    # try: 
+    #     http_request = request.headers
+    #     client_ip = (
+    #         http_request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or
+    #         http_request.headers.get("X-Real-IP") or
+    #         getattr(http_request.client, "host", None)
+    #     )
+    #     await rate_limiter.check_and_increment(client_ip)
+    # except RateLimitExceeded as e:
+    #     raise HTTPException(
+    #         status_code=429,
+    #         detail={
+    #             "error": "Rate limit exceeded",
+    #             "message": str(e),
+    #             "ip_address": e.ip_address,
+    #             "daily_limit": e.daily_limit,
+    #             "reset_time": e.reset_time
+    #         }
+    #     )
 
     try:
         # Get the database handler for this session

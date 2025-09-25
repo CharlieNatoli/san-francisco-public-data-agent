@@ -12,11 +12,14 @@ from src.utils.logger import log
 
 class RateLimitExceeded(Exception):
     """Exception raised when rate limit is exceeded."""
-    def __init__(self, ip_address: str, daily_limit: int, reset_time: str):
+    def __init__(self, ip_address: str, daily_limit: int, current_count: int, reset_time: str, first_request_at: str = None):
         self.ip_address = ip_address
         self.daily_limit = daily_limit
+        self.current_count = current_count
         self.reset_time = reset_time
-        super().__init__(f"Rate limit exceeded for {ip_address}. Limit: {daily_limit} requests per day. Resets at {reset_time}")
+        self.first_request_at = first_request_at
+        self.remaining = 0  # Always 0 when limit exceeded
+        super().__init__(f"Rate limit exceeded for {ip_address}. Used {current_count}/{daily_limit} requests. Resets at {reset_time}")
 
 
 class RateLimiter:
@@ -64,10 +67,12 @@ class RateLimiter:
             RuntimeError: If Firestore operations fail
         """
         if not self.enabled:
+            log("🚦 Rate limiting is disabled in development", True)
             return  # Skip in development
         
+        log(f"🚦 Checking rate limit for {ip_address}", True)
         if not ip_address:
-            log("🚦 No IP address provided, allowing request", False)
+            log("🚦 No IP address provided, allowing request", True)
             return  # Allow if no IP (shouldn't happen but be defensive)
         
         today = date.today().isoformat()  # "2025-01-15"
@@ -88,7 +93,7 @@ class RateLimiter:
                         'first_request_at': current_time,
                         'last_request_at': current_time
                     })
-                    log(f"🚦 First request from {ip_address} today", False)
+                    log(f"🚦 First request from {ip_address} today", True)
                     return
                 
                 data = doc.to_dict()
@@ -101,23 +106,27 @@ class RateLimiter:
                         'first_request_at': current_time,
                         'last_request_at': current_time
                     })
-                    log(f"🚦 Reset counter for {ip_address} (new day)", False)
+                    log(f"🚦 Reset counter for {ip_address} (new day)", True)
                     return
                 
                 # Same day - check limit
                 current_count = data.get('daily_count', 0)
                 
                 if current_count >= self.daily_limit:
-                    # Rate limit exceeded
-                    reset_time = "midnight UTC"  # Could make this more precise
-                    raise RateLimitExceeded(ip_address, self.daily_limit, reset_time)
+                    # Rate limit exceeded - calculate precise reset time
+                    from datetime import timedelta
+                    tomorrow = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+                    reset_time = tomorrow.strftime("%Y-%m-%d %H:%M:%S UTC")
+                    first_request_at = data.get('first_request_at')
+                    first_request_str = first_request_at.isoformat() if first_request_at else None
+                    raise RateLimitExceeded(ip_address, self.daily_limit, current_count, reset_time, first_request_str)
                 
                 # Increment counter
                 transaction.update(doc_ref, {
                     'daily_count': current_count + 1,
                     'last_request_at': current_time
                 })
-                log(f"🚦 Request {current_count + 1}/{self.daily_limit} from {ip_address}", False)
+                log(f"🚦 Request {current_count + 1}/{self.daily_limit} from {ip_address}", True)
             
             # Execute transaction
             doc_ref = self.db.collection('rate_limits').document(ip_address)
