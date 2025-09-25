@@ -10,7 +10,6 @@ from langgraph.prebuilt import ToolNode
 from langgraph.checkpoint.memory import MemorySaver
 from langchain_core.runnables import RunnableConfig
 from langchain.chat_models import init_chat_model 
-from src.tools.weather import get_weather
 from src.tools.search_datasets import search_datasets
 from src.tools.dowload_dataset import download_dataset 
 from src.tools.query_database import query_session_database
@@ -23,7 +22,6 @@ if os.path.exists(".env"):
     load_dotenv()
  
 TOOLS = [
-    get_weather, 
     search_datasets, 
     download_dataset,
     query_session_database

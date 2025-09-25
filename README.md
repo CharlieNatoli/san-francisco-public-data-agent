@@ -166,10 +166,16 @@ This script will:
 - Docker installed and running
 - Proper permissions for GCR and Cloud Run in your GCP project
 
-## Features
 
-- Real-time streaming responses using Server-Sent Events (SSE)
-- Interactive chat interface
-- Tool call visualization
-- Data analysis capabilities for SF public datasets
-- Conversation threading support
+# Running Tests
+
+```bash
+# Run all tests
+python run_tests.py
+
+# Verbose output  
+python run_tests.py -v
+
+# Install test dependencies
+pip install -r test-requirements.txt
+```
