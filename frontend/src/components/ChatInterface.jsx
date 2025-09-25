@@ -18,11 +18,53 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
         {messages.length === 0 && !isLoading && (
           <div style={{ 
             textAlign: 'center', 
-            color: '#666', 
-            marginTop: '20%',
-            fontSize: '18px'
+            marginTop: '15%',
+            padding: '0 20px'
           }}>
-            Ask a question about San Francisco public data to get started
+            <h1 style={{ 
+              fontSize: '36px',
+              fontWeight: '600',
+              color: '#333',
+              marginBottom: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '12px'
+            }}>
+              <span>🌁</span>
+              San Francisco Public Data Agent
+            </h1>
+            <p style={{ 
+              fontSize: '16px',
+              color: '#666',
+              marginTop: '20px',
+              marginBottom: '16px',
+              lineHeight: '1.5'
+            }}>
+              Query and analyze public datasets from the City of San Francisco.
+              <br />
+              Powered by{' '}
+              <a 
+                href="https://data.sfgov.org/developers" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                style={{ 
+                  color: '#1976d2',
+                  textDecoration: 'none',
+                  fontWeight: '500'
+                }}
+              >
+                DataSF
+              </a>
+              , the city's open data portal.
+            </p>
+            <p style={{ 
+              fontSize: '14px',
+              color: '#999',
+              marginTop: '40px'
+            }}>
+              Ask a question about San Francisco public data to get started
+            </p>
           </div>
         )}
         
