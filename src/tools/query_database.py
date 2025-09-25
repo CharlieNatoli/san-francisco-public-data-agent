@@ -89,15 +89,12 @@ class QueryExecutor:
         """Format the response for view creation."""
         response = {
             "message": f"View '{view_name}' created successfully. Showing contents:",
-            "results": view_results[:20] if len(view_results) > 20 else view_results,
+            "results": view_results,
             "toolDisplayQuery": view_query,
             "row_count": len(view_results)
         }
         
-        if len(view_results) > 20:
-            response["message"] += f" (showing first 20 of {len(view_results)} rows)"
-        
-        return response
+        return self._apply_result_truncation(response, view_results)
     
     def _format_regular_response(self, results: QueryResult) -> Dict[str, Any]:
         """Format response for regular SELECT queries."""
@@ -110,12 +107,38 @@ class QueryExecutor:
         return self._apply_result_truncation(response, results)
     
     def _apply_result_truncation(self, response: Dict[str, Any], results: QueryResult) -> Dict[str, Any]:
-        """Apply truncation logic and add appropriate messages."""
+        """Apply truncation logic based on column count and add appropriate messages."""
         if len(results) == 0:
-            response["message"] = "Query executed successfully but returned no results."
-        elif len(results) > 20:
-            response["message"] = f"Results truncated. Showing first 20 of {len(results)} rows."
-            response["results"] = results[:20]
+            if "message" not in response:
+                response["message"] = "Query executed successfully but returned no results."
+            return response
+        
+        # Count columns in first result
+        column_count = len(results[0]) if results else 0
+        
+        if column_count > 10:
+            # More than 10 columns: limit to 10 rows
+            row_limit = 10
+            if len(results) > row_limit:
+                response["results"] = results[:row_limit]
+                if "message" in response:
+                    response["message"] += f" (showing first {row_limit} of {len(results)} rows due to {column_count} columns)"
+                else:
+                    response["message"] = f"Results truncated. Showing first {row_limit} of {len(results)} rows due to {column_count} columns. Restrict your query to under 10 columns if you want all the data."
+        else:
+            # 10 or fewer columns: limit to 100 rows
+            row_limit = 100
+            if len(results) == 50:
+                if "message" in response:
+                    response["message"] += f" ({len(results)} rows returned - consider sorting if needed)"
+                else:
+                    response["message"] = f"{len(results)} rows returned - consider sorting if needed."
+            elif len(results) > row_limit:
+                response["results"] = results[:row_limit]
+                if "message" in response:
+                    response["message"] += f" (showing first {row_limit} of {len(results)} rows)"
+                else:
+                    response["message"] = f"Results truncated. Showing first {row_limit} of {len(results)} rows."
         
         return response
     

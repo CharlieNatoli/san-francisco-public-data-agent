@@ -11,12 +11,12 @@ def download_dataset_from_api(dataset_id: str, verbose: bool = True):
 
     # Parameters: limit rows, or page through with $offset
     params = {
-        "$limit": 1000,   # number of rows per page (max ~50k depending on endpoint)
+        "$limit": 5000,   # number of rows per page (max ~50k depending on endpoint)
         "$offset": 0
     }
 
     rows = []
-    for _ in range(10):  # TODO - think about better way of handling really large datasets 
+    for _ in range(10):  
         r = requests.get(url, headers={}, params=params, timeout=60) 
         r.raise_for_status()
         batch = r.json()

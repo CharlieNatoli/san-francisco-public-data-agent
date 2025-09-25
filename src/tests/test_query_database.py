@@ -212,10 +212,10 @@ class TestQuerySessionDatabase:
         assert len(result["results"]) == 0
         assert "no results" in result["message"].lower()
 
-    def test_large_result_truncation(self, test_thread_id):
-        """Test truncation of large result sets."""
-        # Create dataset with > 20 rows
-        large_dataset = [{"id": i, "value": f"row_{i}"} for i in range(25)]
+    def test_large_result_truncation_few_columns(self, test_thread_id):
+        """Test truncation of large result sets with few columns (should limit to 100 rows)."""
+        # Create dataset with 110 rows and only 2 columns
+        large_dataset = [{"id": i, "value": f"row_{i}"} for i in range(110)]
         
         # Store large dataset
         success = store_downloaded_data(large_dataset, "large_table", test_thread_id)
@@ -230,10 +230,67 @@ class TestQuerySessionDatabase:
                 "state": state
             })
             
-            # Verify truncation
-            assert result["row_count"] == 25  # Total rows
-            assert len(result["results"]) == 20  # Truncated to 20
-            assert "showing first 20 of 25" in result["message"].lower()
+            # Verify truncation to 100 rows (2 columns)
+            assert result["row_count"] == 110  # Total rows
+            assert len(result["results"]) == 100  # Truncated to 100
+            assert "showing first 100 of 110" in result["message"].lower()
+            
+        finally:
+            # Cleanup
+            TemporaryDatabaseHandler.cleanup_session(test_thread_id)
+
+    def test_many_columns_truncation(self, test_thread_id):
+        """Test truncation with many columns (should limit to 10 rows)."""
+        # Create dataset with 15 rows and 12 columns
+        many_col_dataset = [{
+            "col1": i, "col2": i*2, "col3": i*3, "col4": i*4,
+            "col5": i*5, "col6": i*6, "col7": i*7, "col8": i*8,
+            "col9": i*9, "col10": i*10, "col11": i*11, "col12": i*12
+        } for i in range(15)]
+        
+        success = store_downloaded_data(many_col_dataset, "wide_table", test_thread_id)
+        assert success
+        
+        try:
+            state = {"thread_id": test_thread_id}
+            
+            # Query all data
+            result = query_session_database.invoke({
+                "query": "SELECT * FROM wide_table",
+                "state": state
+            })
+            
+            # Verify truncation to 10 rows (12 columns)
+            assert result["row_count"] == 15  # Total rows
+            assert len(result["results"]) == 10  # Truncated to 10
+            assert "12 columns" in result["message"]
+            assert "Restrict your query to under 10 columns if you want all the data" in result["message"]
+            
+        finally:
+            # Cleanup
+            TemporaryDatabaseHandler.cleanup_session(test_thread_id)
+
+    def test_fifty_row_warning(self, test_thread_id):
+        """Test warning message when exactly 50 rows returned."""
+        # Create dataset with exactly 50 rows and few columns
+        fifty_row_dataset = [{"id": i, "value": f"row_{i}"} for i in range(50)]
+        
+        success = store_downloaded_data(fifty_row_dataset, "fifty_table", test_thread_id)
+        assert success
+        
+        try:
+            state = {"thread_id": test_thread_id}
+            
+            # Query all data
+            result = query_session_database.invoke({
+                "query": "SELECT * FROM fifty_table",
+                "state": state
+            })
+            
+            # Verify warning message for exactly 50 rows
+            assert result["row_count"] == 50
+            assert len(result["results"]) == 50
+            assert "50 rows returned - consider sorting if needed" in result["message"]
             
         finally:
             # Cleanup
