@@ -55,31 +55,12 @@ const QueryDatabaseResult = ({ content, toolName }) => {
 
   return (
     <div className="message-element tool-result">
-      <div style={{ 
-        fontWeight: 'bold', 
-        marginBottom: '12px', 
-        color: isError ? '#d73a49' : '#28a745',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px'
-      }}>
+      <div className={`message-header ${isError ? 'message-header--error' : 'message-header--success'}`}>
         <span>{isError ? '❌' : '📊'}</span>
         {isError ? 'Query Error' : `Query Results${resultCount !== null ? ` (${resultCount} rows)` : ''}`}
       </div>
       
-      <div style={{
-        backgroundColor: isError ? '#fdf2f2' : '#f6f8fa',
-        border: `1px solid ${isError ? '#f5c6cb' : '#e1e4e8'}`,
-        borderRadius: '8px',
-        padding: '16px',
-        fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
-        fontSize: '13px',
-        lineHeight: '1.4',
-        overflow: 'auto',
-        maxHeight: '400px',
-        whiteSpace: 'pre-wrap',
-        wordBreak: 'break-word'
-      }}>
+      <div className={`message-content ${isError ? 'message-content--error' : 'message-content--code'}`}>
         {displayContent}
       </div>
     </div>

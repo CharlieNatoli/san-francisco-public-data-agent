@@ -20,65 +20,27 @@ const SearchDatasetResult = ({ content, toolName }) => {
 
   return (
     <div className="message-element tool-result">
-      <div style={{ fontWeight: 'bold', marginBottom: '12px', color: '#666' }}>
+      <div className="message-header message-header--neutral">
         Found {datasets.length} dataset{datasets.length !== 1 ? 's' : ''}
       </div>
       
       {datasets.length > 0 ? (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px'
-        }}>
+        <div className="dataset-list">
           {datasets.map((dataset, index) => (
             <button
               key={dataset.id || index}
               onClick={() => handleDatasetClick(dataset.landingPage)}
-              style={{
-                padding: '12px 16px',
-                backgroundColor: '#fff',
-                border: '2px solid #e9ecef',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontSize: '14px',
-                fontWeight: '500',
-                color: '#495057',
-                transition: 'all 0.2s ease',
-                ':hover': {
-                  backgroundColor: '#f8f9fa',
-                  borderColor: '#007bff'
-                }
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.backgroundColor = '#f8f9fa';
-                e.target.style.borderColor = '#007bff';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.backgroundColor = '#fff';
-                e.target.style.borderColor = '#e9ecef';
-              }}
+              className="dataset-item"
             >
               {dataset.title}
-              <div style={{
-                fontSize: '12px',
-                color: '#6c757d',
-                marginTop: '4px'
-              }}>
+              <div className="dataset-item__id">
                 ID: {dataset.id}
               </div>
             </button>
           ))}
         </div>
       ) : (
-        <div style={{
-          padding: '16px',
-          backgroundColor: '#f8f9fa',
-          borderRadius: '8px',
-          color: '#6c757d',
-          textAlign: 'center',
-          fontSize: '14px'
-        }}>
+        <div className="state-container">
           No datasets found
         </div>
       )}

@@ -17,24 +17,17 @@ const GenericToolResult = ({ content, toolName }) => {
 
   return (
     <div className="message-element tool-result">
-      <div style={{ fontWeight: 'bold', marginBottom: '8px', color: '#666' }}>
+      <div className="tool-title">
         Tool: {toolName || 'Unknown Tool'}
       </div>
-      <div>
+      <div className="message-content--code">
         {needsExpansion && !isExpanded ? (
           <>
             {preview}...
             <button 
               onClick={() => setIsExpanded(true)}
-              style={{
-                marginLeft: '8px',
-                background: 'none',
-                border: '1px solid #666',
-                borderRadius: '4px',
-                padding: '2px 8px',
-                cursor: 'pointer',
-                fontSize: '12px'
-              }}
+              className="btn--expand"
+              style={{ marginLeft: 'var(--spacing-sm)' }}
             >
               Show more
             </button>
@@ -45,16 +38,8 @@ const GenericToolResult = ({ content, toolName }) => {
             {needsExpansion && (
               <button 
                 onClick={() => setIsExpanded(false)}
-                style={{
-                  display: 'block',
-                  marginTop: '8px',
-                  background: 'none',
-                  border: '1px solid #666',
-                  borderRadius: '4px',
-                  padding: '2px 8px',
-                  cursor: 'pointer',
-                  fontSize: '12px'
-                }}
+                className="btn--expand"
+                style={{ display: 'block', marginTop: 'var(--spacing-sm)' }}
               >
                 Show less
               </button>

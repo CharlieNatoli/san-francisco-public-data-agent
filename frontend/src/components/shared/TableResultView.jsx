@@ -21,18 +21,11 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ğŸ“
   if (loading) {
     return (
       <div className="message-element tool-result">
-        <div style={{ 
-          fontWeight: 'bold', 
-          marginBottom: '12px', 
-          color: '#666',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
+        <div className="message-header message-header--neutral">
           <span>{icon}</span>
           {title}
         </div>
-        <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+        <div className="state-container">
           Loading data...
         </div>
       </div>
@@ -42,24 +35,11 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ğŸ“
   if (error) {
     return (
       <div className="message-element tool-result">
-        <div style={{ 
-          fontWeight: 'bold', 
-          marginBottom: '12px', 
-          color: '#d73a49',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
+        <div className="message-header message-header--error">
           <span>âŒ</span>
           Error Loading Data
         </div>
-        <div style={{
-          backgroundColor: '#fdf2f2',
-          border: '1px solid #f5c6cb',
-          borderRadius: '8px',
-          padding: '16px',
-          color: '#721c24'
-        }}>
+        <div className="message-content message-content--error">
           {error}
         </div>
       </div>
@@ -69,18 +49,11 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ğŸ“
   if (data.length === 0) {
     return (
       <div className="message-element tool-result">
-        <div style={{ 
-          fontWeight: 'bold', 
-          marginBottom: '12px', 
-          color: '#666',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
+        <div className="message-header message-header--neutral">
           <span>{icon}</span>
           {title}
         </div>
-        <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+        <div className="state-container">
           No data found.
         </div>
       </div>
@@ -89,24 +62,12 @@ const TableResultView = ({ toolDisplayQuery, title = "Data Results", icon = "ğŸ“
 
   return (
     <div className="message-element tool-result">
-      <div style={{ 
-        fontWeight: 'bold', 
-        marginBottom: '12px', 
-        color: '#28a745',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px'
-      }}>
+      <div className="message-header message-header--success">
         <span>{icon}</span>
         {title} ({totalCount} total rows)
       </div>
       
-      <div style={{
-        border: '1px solid #e1e4e8',
-        borderRadius: '8px',
-        overflow: 'hidden',
-        backgroundColor: '#fff'
-      }}>
+      <div className="table-container">
         <TableView data={data} />
         <TablePagination
           currentPage={currentPage}
