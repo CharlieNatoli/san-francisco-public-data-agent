@@ -1,1 +1,1 @@
-ALLOWED_ORIGINS: "https://agent-frontend-782047842008.us-west1.run.app,http://localhost:5173,http://localhost:3000"
+ALLOWED_ORIGINS: "https://agent-frontend-782047842008.us-west1.run.app,http://localhost:5173,http://localhost:3000"/

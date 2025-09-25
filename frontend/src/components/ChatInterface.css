@@ -1,0 +1,36 @@
+.welcome-container {
+  text-align: center;
+  margin-top: 15%;
+  padding: 0 20px;
+}
+
+.welcome-title {
+  font-size: 36px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.welcome-description {
+  font-size: 16px;
+  color: #666;
+  margin-top: 20px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.datasf-link {
+  color: #1976d2;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.welcome-hint {
+  font-size: 14px;
+  color: #999;
+  margin-top: 40px;
+}

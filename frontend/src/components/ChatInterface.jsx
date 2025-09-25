@@ -3,6 +3,7 @@ import { renderMessage } from '../utils/messageRenderer.jsx';
 import QuestionInput from './QuestionInput';
 import SFLoadingAnimation from './LoadingAnimation';
 import CollapseExpandAllButton from './CollapseExpandAllButton';
+import './ChatInterface.css';
 
 const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
   const conversationEndRef = useRef(null);
@@ -16,31 +17,12 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
       <CollapseExpandAllButton messages={messages} />
       <div className="conversation-container">
         {messages.length === 0 && !isLoading && (
-          <div style={{ 
-            textAlign: 'center', 
-            marginTop: '15%',
-            padding: '0 20px'
-          }}>
-            <h1 style={{ 
-              fontSize: '36px',
-              fontWeight: '600',
-              color: '#333',
-              marginBottom: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '12px'
-            }}>
+          <div className="welcome-container">
+            <h1 className="welcome-title">
               <span>🌁</span>
               San Francisco Public Data Agent
             </h1>
-            <p style={{ 
-              fontSize: '16px',
-              color: '#666',
-              marginTop: '20px',
-              marginBottom: '16px',
-              lineHeight: '1.5'
-            }}>
+            <p className="welcome-description">
               Query and analyze public datasets from the City of San Francisco.
               <br />
               Powered by{' '}
@@ -48,21 +30,13 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
                 href="https://data.sfgov.org/developers" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                style={{ 
-                  color: '#1976d2',
-                  textDecoration: 'none',
-                  fontWeight: '500'
-                }}
+                className="datasf-link"
               >
                 DataSF
               </a>
               , the city's open data portal.
             </p>
-            <p style={{ 
-              fontSize: '14px',
-              color: '#999',
-              marginTop: '40px'
-            }}>
+            <p className="welcome-hint">
               Ask a question about San Francisco public data to get started
             </p>
           </div>
