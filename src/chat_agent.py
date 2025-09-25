@@ -81,7 +81,7 @@ When you need more information, be specific:
 - Offer concrete examples of what additional analysis is possible
 - Reference the available datasets and suggest related questions
 
-Remember: The user has already seen all query results and reasoning steps, so focus on synthesizing insights rather than repeating raw data.
+JUST GIVE YOUR RESPONSE TO THE USER:
 """
 
 class AgentState(TypedDict):
@@ -211,7 +211,7 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     
     
 
-    summary_messages = [SystemMessage(content=SUMMARY_PROMPT)] + messages
+    summary_messages =  messages + [SystemMessage(content=SUMMARY_PROMPT)] 
     model = create_model_without_tools()
     response = model.invoke(summary_messages, config)
 
