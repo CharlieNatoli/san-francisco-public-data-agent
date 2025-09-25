@@ -1,7 +1,7 @@
 """
 FastAPI application for the LangGraph Chat Agent with Server-Sent Events (SSE) streaming
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -96,13 +96,15 @@ def format_sse(data: Dict[str, Any], event: Optional[str] = None) -> str:
     return message
 
 # Streaming generator
-async def event_stream_generator(question: str, thread_id: str) -> AsyncGenerator[str, None]:
+async def event_stream_generator(question: str, thread_id: str, client_ip: Optional[str] = None, user_agent: Optional[str] = None) -> AsyncGenerator[str, None]:
     """
     Generate Server-Sent Events for the chat stream.
     
     Args:
         question: The user's question
         thread_id: Thread ID for conversation
+        client_ip: Client IP address for tracking
+        user_agent: Client user agent for tracking
         
     Yields:
         SSE formatted strings
@@ -117,7 +119,7 @@ async def event_stream_generator(question: str, thread_id: str) -> AsyncGenerato
         }, event="connection")
         
         # Stream chat events from the agent (AI messages and tool updates only)
-        async for chat_event in process_question(question, thread_id):
+        async for chat_event in process_question(question, thread_id, client_ip=client_ip, user_agent=user_agent):
             event_type = chat_event.get("type", "update")
             # Forward event as-is; consumers can inspect payload
             yield format_sse({
@@ -167,16 +169,26 @@ async def health_check():
     }
 
 @app.post("/agent_chat")
-async def agent_chat(request: ChatRequest):
+async def agent_chat(request: ChatRequest, http_request: Request):
     """
     Main chat endpoint that returns streaming responses via Server-Sent Events.
     """
     # Generate thread_id if not provided
     thread_id = request.thread_id or str(uuid.uuid4())
     
+    # Extract client IP and user agent from HTTP request
+    # Handle proxies/load balancers (like Cloud Run)
+    client_ip = (
+        http_request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or
+        http_request.headers.get("X-Real-IP") or
+        getattr(http_request.client, "host", None)
+    )
+    
+    user_agent = http_request.headers.get("User-Agent")
+    
     # Return streaming response with SSE
     return StreamingResponse(
-        event_stream_generator(request.question, thread_id),
+        event_stream_generator(request.question, thread_id, client_ip, user_agent),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
