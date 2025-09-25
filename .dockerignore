@@ -87,3 +87,5 @@ notebooks/sample_data/*
 !notebooks/data/.gitkeep
 !notebooks/output/.gitkeep
 !notebooks/sample_data/.gitkeep
+
+evals/*

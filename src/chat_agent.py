@@ -108,7 +108,7 @@ def create_model_without_tools():
         "claude-sonnet-4-20250514",
         api_key=secrets_manager.get_secret("ANTHROPIC_API_KEY")
     )
-    return model
+    return model.bind()
 
 # Node functions
 def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
