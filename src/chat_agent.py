@@ -53,6 +53,13 @@ def create_model_with_tools():
  
     return model.bind_tools(TOOLS)
  
+def create_model_without_tools():
+    """Create the language model without tools"""
+    model = init_chat_model(
+        "claude-sonnet-4-20250514",
+        api_key=secrets_manager.get_secret("ANTHROPIC_API_KEY")
+    )
+    return model
 
 # Node functions
 def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
@@ -200,8 +207,8 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     """
 
     summary_messages = [SystemMessage(content=summary_prompt)] + messages
-    model_with_tools = create_model_with_tools()
-    response = model_with_tools.invoke(summary_messages, config)
+    model = create_model_without_tools()
+    response = model.invoke(summary_messages, config)
 
     verbose = config.get("configurable", {}).get("verbose", True)
     log(f"📝 Summary response: {response}", verbose)

@@ -243,7 +243,7 @@ body {
 
 .ai-thinking-collapsed {
   color: #888;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--border-radius);
@@ -281,7 +281,7 @@ body {
 
 .ai-thinking-content {
   color: #999;
-  font-size: 11px;
+  font-size: 13px;
   line-height: var(--line-height);
 }
 

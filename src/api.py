@@ -1,7 +1,7 @@
 """
 FastAPI application for the LangGraph Chat Agent with Server-Sent Events (SSE) streaming
 """
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -10,6 +10,7 @@ import json
 import asyncio
 import uuid
 import os
+import re
 from datetime import datetime
 from contextlib import asynccontextmanager
 from src.invoke_agent import process_question 
@@ -193,8 +194,6 @@ async def query_database(request: DatabaseQueryRequest):
     """
     from src.database import TemporaryDatabaseHandler
 
-    print(f"🥭 QueryDatabaseRequest request: {request}")
-    
     try:
         # Get the database handler for this session
         db_handler = TemporaryDatabaseHandler.get_or_create(request.thread_id)
@@ -203,16 +202,13 @@ async def query_database(request: DatabaseQueryRequest):
         # Strip any trailing semicolon to avoid "multiple statements" error
         clean_query = request.query.rstrip().rstrip(';')
 
-        # remove any lIMIT or OFFSET, plus the number, from the query. Use regex to find the number and replace it with an empty string
-        import re
+        # remove any lIMIT or OFFSET, plus the number, from the query. Use regex to find the number and replace it with an empty string 
         clean_query = re.sub(r'LIMIT\s+\d+', '', clean_query)
         clean_query = re.sub(r'OFFSET\s+\d+', '', clean_query)
 
 
         paginated_query = f"{clean_query} LIMIT {request.limit} OFFSET {request.offset};"
 
-        print(f"🥭 paginated_query: {paginated_query}")
-        
         # Execute the query
         results = db_handler.query_data(paginated_query)
         
@@ -225,8 +221,6 @@ async def query_database(request: DatabaseQueryRequest):
                 "total_count": 0
             }
 
-        print(f"🥭 results: {results}")
-        
         # Get total count for pagination (without LIMIT/OFFSET)
         count_query = f"SELECT COUNT(*) as total FROM ({clean_query}) as subquery"
         count_result = db_handler.query_data(count_query)
