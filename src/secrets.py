@@ -17,7 +17,7 @@ class SecretsManager:
     
     def __init__(self):
         self.environment = get_environment()
-        self.project_id = "data-analysis-agent-472416"  ## TODO - how to not hardcode this?
+        self.project_id = "data-analysis-agent-472416" 
         
         if self.environment == 'production' and self.project_id:
             # Initialize Secret Manager client for production

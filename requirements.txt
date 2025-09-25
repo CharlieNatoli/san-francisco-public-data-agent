@@ -20,3 +20,4 @@ openai==1.104.2
 google-cloud-secret-manager==2.24.0
 google-cloud-storage==3.4.0
 google==3.0.0
+google-cloud-firestore==2.20.0

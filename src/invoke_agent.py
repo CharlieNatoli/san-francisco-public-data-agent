@@ -1,12 +1,15 @@
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
-from typing import Dict, Any 
+from typing import Dict, Any, Optional
 from .chat_agent import create_agent_graph
 from .message_types import MessageType
+from .database.tracking_database_manager import tracking_db
 
 async def stream_answer(agent_app, initial_state, config):
     """
     Stream the agent execution by converting LangChain messages to flat message format.
     """
+    thread_id = initial_state.get("thread_id", "default")
+    
     async for event in agent_app.astream(initial_state, config, stream_mode="updates"):
         for node_name, node_output in event.items():
             if "messages" in node_output:
@@ -16,7 +19,7 @@ async def stream_answer(agent_app, initial_state, config):
                         # Check if it's a tool call or thinking
                         if hasattr(msg, 'tool_calls') and msg.tool_calls:
                             for tool_call in msg.tool_calls:
-                                yield {
+                                message_data = {
                                     "type": MessageType.TOOL_CALL.value,
                                     "content": f"Calling {tool_call.get('name', 'tool')}",
                                     "metadata": {
@@ -25,35 +28,88 @@ async def stream_answer(agent_app, initial_state, config):
                                         "tool_id": tool_call.get('id')
                                     }
                                 }
+                                
+                                # Log to tracking database
+                                tracking_db.log_message(
+                                    thread_id=thread_id,
+                                    message_type="tool_call",
+                                    content=message_data["content"],
+                                    tool_name=tool_call.get('name'),
+                                    tool_args=tool_call.get('args', {}),
+                                    metadata={"tool_id": tool_call.get('id')}
+                                )
+                                
+                                yield message_data
                         elif msg.content:  # AI thinking/explanation
                             # Check if this is a final answer
                             is_final = node_output.get("final_answer") is not None
-                            yield {
-                                "type": MessageType.AI_SUMMARY.value if is_final else MessageType.AI_THINKING.value,
-                                "content": node_output.get("final_answer") if is_final else msg.content,
+                            message_type = MessageType.AI_SUMMARY.value if is_final else MessageType.AI_THINKING.value
+                            content = node_output.get("final_answer") if is_final else msg.content
+                            
+                            message_data = {
+                                "type": message_type,
+                                "content": content,
                                 "metadata": {}
                             }
+                            
+                            # Log to tracking database
+                            tracking_db.log_message(
+                                thread_id=thread_id,
+                                message_type="ai_summary" if is_final else "ai_thinking",
+                                content=content
+                            )
+                            
+                            yield message_data
                     
                     elif isinstance(msg, ToolMessage):
                         # Tool output
-                        yield {
+                        tool_name = msg.name if hasattr(msg, 'name') else 'Unknown Tool'
+                        content = msg.content if hasattr(msg, 'content') else str(msg)
+                        
+                        message_data = {
                             "type": MessageType.TOOL_RESULT.value,
-                            "content": msg.content if hasattr(msg, 'content') else str(msg),
+                            "content": content,
                             "metadata": {
-                                "tool_name": msg.name if hasattr(msg, 'name') else 'Unknown Tool'
+                                "tool_name": tool_name
                             }
                         }
+                        
+                        # Check for errors in tool result
+                        has_error = "error" in content.lower() or "failed" in content.lower()
+                        error_message = content if has_error else None
+                        
+                        # Log to tracking database
+                        tracking_db.log_message(
+                            thread_id=thread_id,
+                            message_type="tool_result",
+                            content=content,
+                            tool_name=tool_name,
+                            has_error=has_error,
+                            error_message=error_message
+                        )
+                        
+                        yield message_data
                     
                     elif isinstance(msg, HumanMessage):
                         # Human message (shouldn't typically appear in updates)
-                        yield {
+                        message_data = {
                             "type": MessageType.HUMAN.value,
                             "content": msg.content,
                             "metadata": {}
                         }
+                        
+                        # Log to tracking database
+                        tracking_db.log_message(
+                            thread_id=thread_id,
+                            message_type="human",
+                            content=msg.content
+                        )
+                        
+                        yield message_data
 
 # Helper function to process a question
-async def process_question(question: str, thread_id: str = "default", verbose: bool = True):
+async def process_question(question: str, thread_id: str = "default", verbose: bool = True, 
+                          client_ip: Optional[str] = None, user_agent: Optional[str] = None):
     """
     Process a user question through the agent with conversation memory.
     
@@ -61,10 +117,26 @@ async def process_question(question: str, thread_id: str = "default", verbose: b
         question: The user's question
         thread_id: Thread ID for conversation continuity
         verbose: Whether to print debug messages (default True)
+        client_ip: Client IP address for tracking (production only)
+        user_agent: Client user agent for tracking (production only)
         
     Yields:
         Flat message dictionaries with type, content, and metadata
     """
+    # Initialize conversation tracking
+    tracking_db.start_conversation(
+        thread_id=thread_id,
+        client_ip=client_ip,
+        user_agent=user_agent
+    )
+    
+    # Log the initial human question
+    tracking_db.log_message(
+        thread_id=thread_id,
+        message_type="human",
+        content=question
+    )
+    
     agent_app = create_agent_graph()
     
     # Configuration with thread and verbosity
