@@ -19,16 +19,29 @@ export const streamChat = async (question, threadId, onMessage, onError) => {
         // Rate limit exceeded - parse the response for details
         try {
           const rateLimitInfo = await response.json();
+          console.log('🚦 Frontend received rateLimitInfo:', rateLimitInfo);
+          console.log('🚦 Frontend received rateLimitInfo.detail:', rateLimitInfo.detail);
+          console.log('🚦 Frontend received reset_time:', rateLimitInfo.detail?.reset_time);
+          console.log('🚦 Frontend typeof reset_time:', typeof rateLimitInfo.detail?.reset_time);
+          console.log('🚦 Frontend Object.keys(rateLimitInfo.detail || {}):', Object.keys(rateLimitInfo.detail || {}));
           const rateLimitError = new Error('Rate limit exceeded');
           rateLimitError.isRateLimit = true;
           rateLimitError.rateLimitData = rateLimitInfo.detail;
+          console.log('🚦 Frontend creating rateLimitError with data:', rateLimitError.rateLimitData);
           throw rateLimitError;
         } catch (parseError) {
-          // Fallback if parsing fails
-          const rateLimitError = new Error('Rate limit exceeded');
-          rateLimitError.isRateLimit = true;
-          rateLimitError.rateLimitData = { daily_limit: 2, reset_time: 'midnight UTC' };
-          throw rateLimitError;
+          // Only catch JSON parsing errors, not the thrown rateLimitError
+          if (parseError.name === 'SyntaxError' || parseError.message.includes('JSON')) {
+            console.log('🚦 Failed to parse rate limit response JSON:', parseError);
+            // Fallback if JSON parsing fails
+            const rateLimitError = new Error('Rate limit exceeded');
+            rateLimitError.isRateLimit = true;
+            rateLimitError.rateLimitData = { daily_limit: 2 };
+            throw rateLimitError;
+          } else {
+            // Re-throw the rateLimitError
+            throw parseError;
+          }
         }
       }
       throw new Error(`HTTP error! status: ${response.status}`);

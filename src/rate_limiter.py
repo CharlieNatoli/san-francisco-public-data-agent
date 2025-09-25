@@ -117,6 +117,7 @@ class RateLimiter:
                     from datetime import timedelta
                     tomorrow = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
                     reset_time = tomorrow.isoformat() + "Z"  # ISO format: "2025-01-16T00:00:00Z"
+                    log(f"🚦 Generated reset_time: {reset_time} (type: {type(reset_time)})", True)
                     first_request_at = data.get('first_request_at')
                     first_request_str = first_request_at.isoformat() if first_request_at else None
                     raise RateLimitExceeded(ip_address, self.daily_limit, current_count, reset_time, first_request_str)

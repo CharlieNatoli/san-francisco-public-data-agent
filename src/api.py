@@ -192,6 +192,7 @@ async def agent_chat(request: ChatRequest, http_request: Request):
     try:
         await rate_limiter.check_and_increment(client_ip)
     except RateLimitExceeded as e:
+        print(f"🚦 API sending reset_time: {e.reset_time} (type: {type(e.reset_time)})")
         raise HTTPException(
             status_code=429,
             detail={
