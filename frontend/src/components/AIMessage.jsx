@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 const AIMessage = ({ content }) => {
   if (!content) return null;
@@ -9,7 +10,7 @@ const AIMessage = ({ content }) => {
   return (
     <div className={className}>
       <div style={{ lineHeight: '1.6' }}>
-        <ReactMarkdown>{content}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
       </div>
     </div>
   );
