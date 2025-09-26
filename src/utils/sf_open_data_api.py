@@ -63,6 +63,42 @@ def download_dataset_from_api(dataset_id: str, verbose: bool = True):
     return dataset_id, rows, hit_max_limit
 
 
+def download_single_batch(dataset_id: str, batch_num: int, batch_size: int = 5000, verbose: bool = True):
+    """
+    Download a single batch of data by batch number.
+    
+    Args:
+        dataset_id: The ID of the dataset
+        batch_num: Which batch to download (0-based)
+        batch_size: Size of each batch
+        verbose: Whether to log progress
+    
+    Returns:
+        List of dicts representing the batch data (empty list if no data)
+    """
+    url = f"https://data.sfgov.org/resource/{dataset_id}.json"
+    
+    offset = batch_num * batch_size
+    params = {
+        "$limit": batch_size,
+        "$offset": offset
+    }
+    
+    try:
+        r = requests.get(url, params=params, timeout=60)
+        r.raise_for_status()
+        batch = r.json()
+        
+        if batch and verbose:
+            log(f"📊 Fetched batch {batch_num}: {len(batch)} rows from offset {offset}", verbose)
+        
+        return batch if batch else []
+        
+    except Exception as e:
+        log(f"❌ Failed to fetch batch {batch_num}: {e}", verbose)
+        return []
+
+
 def get_dataset_row_count(dataset_id: str, verbose: bool = True):
     """
     Get the total row count of a dataset using SODA API.

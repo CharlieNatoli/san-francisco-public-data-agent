@@ -1,71 +1,174 @@
 import pandas as pd 
-from typing import Annotated, Dict, List, Union
+from typing import Annotated, Dict, List
 import json
 
-from src.utils.sf_open_data_api import download_dataset_from_api, download_dataset_parallel, get_dataset_row_count
+from src.utils.sf_open_data_api import download_single_batch, get_dataset_row_count
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
 from langchain.tools import tool
 from langgraph.prebuilt import InjectedState
 from src.utils.logger import log 
 from langchain_core.runnables import RunnableConfig
-from src.tools.query_database import store_downloaded_data
+from src.database import TemporaryDatabaseHandler
 
 
 class DatasetDownloader:
-    """Handles downloading and storing datasets from SF Open Data Portal."""
+    """Handles streaming download and storage of datasets from SF Open Data Portal."""
     
-    def download_and_store(
-        self, 
-        dataset_id: str, 
-        dataset_name: str, 
-        state: dict, 
-        config: RunnableConfig = None,
-        use_parallel: bool = True
-    ) -> Dict:
-        # Extract configuration
-        self.thread_id = state.get("thread_id", "default")
-        self.verbose = config.get("configurable", {}).get("verbose", True) if config else True
-        
-        # Always get total row count first for accurate reporting
+    def __init__(self, thread_id: str, verbose: bool = True):
+        """Initialize downloader with session configuration."""
+        self.thread_id = thread_id
+        self.verbose = verbose
+        self.db_handler = TemporaryDatabaseHandler.get_or_create(thread_id)
+    
+    def download_and_store(self, dataset_id: str, dataset_name: str) -> Dict:
+        """Main entry point for downloading and storing datasets."""
         total_rows = get_dataset_row_count(dataset_id, self.verbose)
+        return self._download_streaming(dataset_id, dataset_name, total_rows)
+    
+    def _get_total_row_count(self, dataset_id: str) -> int:
+        """Get total row count from API."""
+        return get_dataset_row_count(dataset_id, self.verbose)
+    
+    def _download_streaming(self, dataset_id: str, dataset_name: str, total_rows: int) -> Dict:
+        """Download dataset using producer-consumer pattern with bounded memory."""
+        log(f"📊 Using producer-consumer pattern for memory-efficient parallel download", self.verbose)
         
-        # Download and process data
-        data_json, hit_max_limit = self._fetch_data(dataset_id, use_parallel, total_rows)
-        dataset_df = self._process_data(data_json)
+        MAX_ROWS = 75000
+        BATCH_SIZE = 5000
+        max_batches = min((MAX_ROWS + BATCH_SIZE - 1) // BATCH_SIZE, 
+                         (total_rows + BATCH_SIZE - 1) // BATCH_SIZE if total_rows else 15)
         
-        # Store in database
-        storage_data = self._prepare_for_storage(dataset_df)
-        storage_success = self._store_in_database(storage_data, dataset_name)
+        # Process batches using producer-consumer pattern
+        result = self._producer_consumer_download(dataset_id, dataset_name, max_batches, total_rows)
         
-        # Build response
-        db_status = self._handle_database_status(storage_success, dataset_name)
-        
-        return self._build_response(
-            dataset_df, dataset_id, dataset_name, db_status, hit_max_limit, total_rows
+        return self._build_success_response(
+            result['total_processed'], result['columns'], dataset_id, 
+            dataset_name, result['storage_success'], result['hit_max_limit'], total_rows
         )
     
-    def _fetch_data(self, dataset_id: str, use_parallel: bool = True, total_rows: int = None) -> tuple[List[Dict], bool]:
-        """Fetch dataset from API."""
-        # Use parallel download for larger datasets (>10k rows) if enabled
-        if use_parallel and total_rows and total_rows > 10000:
-            log(f"📊 Using parallel download for large dataset ({total_rows:,} rows)", self.verbose)
-            dataset_id, data_json, hit_max_limit = download_dataset_parallel(dataset_id, self.verbose)
-        else:
-            dataset_id, data_json, hit_max_limit = download_dataset_from_api(dataset_id, self.verbose)
+    def _producer_consumer_download(self, dataset_id: str, dataset_name: str, 
+                                  max_batches: int, total_rows: int) -> Dict:
+        """Producer-consumer pattern for memory-efficient parallel downloads."""
+        MAX_ROWS = 75000
+        BATCH_SIZE = 5000
         
-        return data_json, hit_max_limit
+        # Track completed batches for ordered processing (bounded memory usage)
+        completed_batches = {}  # batch_num -> batch_data for ordering
+        
+        total_processed = 0
+        all_columns = set()
+        storage_success = True
+        hit_max_limit = False
+        
+        start_time = time.time()
+        
+        # Producer: Submit all download tasks in parallel
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            # Submit all batch download tasks
+            future_to_batch = {
+                executor.submit(download_single_batch, dataset_id, i, BATCH_SIZE, self.verbose): i 
+                for i in range(max_batches)
+            }
+            
+            # Consumer: Process batches in order as they complete
+            next_batch_to_process = 0
+            
+            for future in as_completed(future_to_batch):
+                batch_num = future_to_batch[future]
+                batch_data = future.result()
+                
+                # Store completed batch
+                completed_batches[batch_num] = batch_data
+                
+                # Process all consecutive batches we can (maintain order)
+                while next_batch_to_process in completed_batches:
+                    batch_to_process = completed_batches.pop(next_batch_to_process)
+                    
+                    # Stop if we get empty batch (end of data)
+                    if not batch_to_process:
+                        break
+                    
+                    # Process and write this batch
+                    try:
+                        processed_data, columns = self._process_single_batch(batch_to_process)
+                        all_columns.update(columns)
+                        
+                        # Trim batch if it would exceed 75K limit
+                        if total_processed + len(processed_data) > 75000:
+                            excess = (total_processed + len(processed_data)) - 75000
+                            processed_data = processed_data[:-excess]
+                            hit_max_limit = True
+                        
+                        # Write to database - first batch creates table, others append
+                        if next_batch_to_process == 0:
+                            success = self._write_batch_to_db(processed_data, dataset_name, 'replace')
+                        else:
+                            success = self._write_batch_to_db(processed_data, dataset_name, 'append')
+                        
+                        if not success:
+                            storage_success = False
+                            break
+                        
+                        total_processed += len(processed_data)
+                        
+                        # Stop if we've reached the limit
+                        if total_processed >= 75000:
+                            hit_max_limit = True
+                            break
+                            
+                    except Exception as e:
+                        log(f"❌ Failed to process batch {next_batch_to_process}: {e}", self.verbose)
+                        storage_success = False
+                        break
+                    
+                    next_batch_to_process += 1
+                
+                # Break out of outer loop if we had an error or hit limit
+                if not storage_success or hit_max_limit:
+                    break
+        
+        # Check if we hit the limit based on total rows
+        if total_rows and total_rows > 75000:
+            hit_max_limit = True
+        
+        elapsed = time.time() - start_time
+        log(f"📊✅ Producer-consumer download complete: {total_processed:,} rows in {elapsed:.1f} seconds", self.verbose)
+        
+        return {
+            'total_processed': total_processed,
+            'columns': list(all_columns),
+            'storage_success': storage_success,
+            'hit_max_limit': hit_max_limit
+        }
     
-    def _process_data(self, data_json: List[Dict]) -> pd.DataFrame:
-        """Convert JSON data to DataFrame and process it."""
-        # Convert to DataFrame
-        df = pd.DataFrame(data_json)
+    def _process_single_batch(self, batch: List[Dict]) -> tuple[List[Dict], List[str]]:
+        """Process a single batch of data."""
+        batch_df = pd.DataFrame(batch)
+        batch_df = self._flatten_json_columns(batch_df)
+        batch_df = self._convert_datetime_columns(batch_df)
         
-        # Process DataFrame: flatten JSON columns
-        log(f"📊 Flattening JSON columns...", self.verbose)
-        df = self._flatten_json_columns(df)
-        
-        log(f"📊 Dataset: {df.columns}, {df.shape}", self.verbose)
-        log(f"📊 Data JSON: {df.to_dict('records')[0:3]}", self.verbose)
-        
+        return batch_df.to_dict('records'), batch_df.columns.tolist()
+    
+    def _write_batch_to_db(self, data: List[Dict], table_name: str, if_exists: str) -> bool:
+        """Write a batch to database using existing write_data method."""
+        try:
+            # Convert to DataFrame and write using existing method
+            df = pd.DataFrame(data)
+            df.to_sql(table_name, self.db_handler.conn, if_exists=if_exists, index=False)
+            log(f"📊 Wrote {len(data)} rows to table '{table_name}' ({if_exists})", self.verbose)
+            return True
+        except Exception as e:
+            log(f"❌ Failed to write batch to database: {e}", self.verbose)
+            return False
+    
+    def _convert_datetime_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Convert datetime columns to SQLite-compatible format."""
+        for col in df.columns:
+            if pd.api.types.is_datetime64_any_dtype(df[col]):
+                df[col] = df[col].dt.strftime('%Y-%m-%d %H:%M:%S').where(
+                    df[col].notna(), None
+                )
         return df
     
     def _flatten_json_columns(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -120,81 +223,57 @@ class DatasetDownloader:
         
         return new_columns
     
-    def _prepare_for_storage(self, df: pd.DataFrame) -> List[Dict]:
-        """Prepare DataFrame for storage by converting to dict format."""
-        # Convert datetime columns to ISO format strings for SQLite compatibility
-        for col in df.columns:
-            if pd.api.types.is_datetime64_any_dtype(df[col]):
-                df[col] = df[col].dt.strftime('%Y-%m-%d %H:%M:%S').where(
-                    df[col].notna(), None
-                )
-        
-        return df.to_dict('records')
-    
-    def _store_in_database(self, data: List[Dict], table_name: str) -> bool:
-        """Store data in the session database."""
-        if not self.thread_id:
-            return False
-        return store_downloaded_data(data, table_name, self.thread_id)
-    
-    def _handle_database_status(self, success: bool, dataset_name: str) -> str:
-        """Generate database status message and log it."""
-        if not self.thread_id:
-            db_status = "⚠️ No thread_id provided - data not saved to session database"
-        elif success:
-            db_status = f"✅ Data saved to session database as table '{dataset_name}'"
+    def _get_database_status(self, success: bool, dataset_name: str) -> str:
+        """Generate database status message."""
+        if success:
+            status = f"✅ Data saved to session database as table '{dataset_name}'"
+            log(f"📊✅ {status}", self.verbose)
+            return status
         else:
-            db_status = f"❌ Failed to save data to session database"
-        
-        # Log the status
-        if '✅' in db_status:
-            log(f"📊✅ {db_status}", self.verbose)
-        else:
-            log(f"📊❌ {db_status}", self.verbose)
-            
-        return db_status
+            status = f"❌ Failed to save data to session database"
+            log(f"📊❌ {status}", self.verbose)
+            return status
     
-    def _build_response(
-        self, 
-        dataset: pd.DataFrame, 
-        dataset_id: str, 
-        dataset_name: str, 
-        db_status: str,
-        hit_max_limit: bool,
-        total_rows: int = None
-    ) -> Dict:
-        """Build the final response dictionary."""
+    def _build_success_response(self, n_rows: int, columns: List[str], dataset_id: str,
+                              dataset_name: str, storage_success: bool, hit_max_limit: bool,
+                              total_rows: int = None) -> Dict:
+        """Build success response."""
+        db_status = self._get_database_status(storage_success, dataset_name)
+        
         response = {
-            "n_rows": len(dataset),
-            "n_columns": len(dataset.columns),
-            "columns": dataset.columns.tolist(),
+            "n_rows": n_rows,
+            "n_columns": len(columns),
+            "columns": columns,
             "dataset_file_name": f"{dataset_id}.json",
             "dataset_name": dataset_name,
             "database_status": db_status,
             "sql_ready": True if self.thread_id else False,
             "usage_hint": f"You can now query this data using SQL. For example: 'SELECT * FROM {dataset_name};'",
-            "shape": f"{len(dataset)} rows × {len(dataset.columns)} columns",
-            "toolDisplayQuery": f"SELECT * FROM {dataset_name}" if self.thread_id else None
+            "shape": f"{n_rows} rows × {len(columns)} columns",
+            "toolDisplayQuery": f"SELECT * FROM {dataset_name}" if self.thread_id else None,
+            "producer_consumer_pattern": True
         }
         
-        # Always include total row count if available
         if total_rows is not None:
             response["total_rows_in_dataset"] = total_rows
             
-        # Add warning if we hit the max limit
         if hit_max_limit:
-            if total_rows:
-                missing_rows = total_rows - 75000
-                response["warning"] = f"⚠️ Downloaded only 75,000 of {total_rows:,} total rows due to download dataset tool limitation. {missing_rows:,} rows were not downloaded."
-                response["missing_rows"] = missing_rows
-                log(f"📊⚠️ Tool limitation: Downloaded 75,000 of {total_rows:,} rows. {missing_rows:,} rows missing.", self.verbose)
-            else:
-                response["warning"] = f"⚠️ Downloaded the maximum limit of 75,000 rows. The full dataset may contain additional rows due to download dataset tool limitation."
-            
-            response["hit_max_limit"] = True
-            response["tool_limitation"] = "The download_dataset tool is limited to 75,000 rows to prevent memory issues on the server."
+            self._add_limit_warning(response, total_rows)
         
         return response
+    
+    def _add_limit_warning(self, response: Dict, total_rows: int = None) -> None:
+        """Add warning message when hitting row limit."""
+        if total_rows:
+            missing_rows = total_rows - 75000
+            response["warning"] = f"⚠️ Downloaded only 75,000 of {total_rows:,} total rows due to download dataset tool limitation. {missing_rows:,} rows were not downloaded."
+            response["missing_rows"] = missing_rows
+            log(f"📊⚠️ Tool limitation: Downloaded 75,000 of {total_rows:,} rows. {missing_rows:,} rows missing.", self.verbose)
+        else:
+            response["warning"] = f"⚠️ Downloaded the maximum limit of 75,000 rows. The full dataset may contain additional rows due to download dataset tool limitation."
+        
+        response["hit_max_limit"] = True
+        response["tool_limitation"] = "The download_dataset tool is limited to 75,000 rows to prevent memory issues on the server."
 
 
 @tool
@@ -205,8 +284,8 @@ def download_dataset(
     config: RunnableConfig = None
 ):
     """
-    Download a dataset from the City of San Francisco Open Data Portal and save to session database.
-    This tool downloads data and makes it available for SQL queries in the current session.
+    Download a dataset from the City of San Francisco Open Data Portal using producer-consumer pattern.
+    This tool downloads data efficiently using parallel requests with bounded memory usage.
     
     IMPORTANT LIMITATION: This tool can only download up to 75,000 rows due to memory constraints.
     If a dataset has more than 75,000 rows, only the first 75,000 will be downloaded and the tool
@@ -225,5 +304,8 @@ def download_dataset(
         - Warning if hitting the 75,000 row limit
         - Number of missing rows if limit was hit
     """
-    downloader = DatasetDownloader()
-    return downloader.download_and_store(dataset_id, dataset_name, state, config)
+    thread_id = state.get("thread_id", "default")
+    verbose = config.get("configurable", {}).get("verbose", True) if config else True
+    
+    downloader = DatasetDownloader(thread_id, verbose)
+    return downloader.download_and_store(dataset_id, dataset_name)
