@@ -42,9 +42,9 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
               <p className="sample-questions-title">Sample Questions</p>
               <button 
                 className="sample-question-btn"
-                onClick={() => setSelectedQuestion('Show me trends in the number of building permits issued in San Francisco over the past 20 years')}
+                onClick={() => setSelectedQuestion('Show me trends in the number of building permits issued in San Francisco over the past 20 years.')}
               >
-                Show me trends in the number of building permits issued in San Francisco over the past 20 years
+                Show me trends in the number of building permits issued in San Francisco over the past 20 years.
               </button>
               <button 
                 className="sample-question-btn"

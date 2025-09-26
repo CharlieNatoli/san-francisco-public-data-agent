@@ -46,14 +46,14 @@
 }
 
 .sample-questions-title {
-  font-size: 14px;
-  color: #999;
-  margin: 0 0 8px 0;
-  font-weight: 500;
+  font-size: 16px;
+  color: #333;
+  margin: 0 0 12px 0;
+  font-weight: 600;
 }
 
 .sample-question-btn {
-  padding: 12px 0;
+  padding: 8px 0;
   background-color: transparent;
   border: none;
   color: #666;
@@ -61,6 +61,15 @@
   cursor: pointer;
   transition: color 0.2s ease;
   text-align: left;
+  position: relative;
+  padding-left: 16px;
+}
+
+.sample-question-btn::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: #999;
 }
 
 .sample-question-btn:hover {
