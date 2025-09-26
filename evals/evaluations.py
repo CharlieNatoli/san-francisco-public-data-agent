@@ -200,12 +200,16 @@ async def collect_agent_response(prompt: str, thread_id: str, verbose: bool = Fa
             if event['type'] == MessageType.TOOL_CALL.value:
                 step_count += 1
             
+            if event['type'] == MessageType.AI_SUMMARY.value:
+                full_response += event['content'] + "\n"
+            
             # Collect AI thinking and final summary
-            if event['type'] in [MessageType.AI_THINKING.value, MessageType.AI_SUMMARY.value]:
-                full_response += event['content'] + "\n"
+            if event['type'] in [  MessageType.AI_SUMMARY.value]: 
+                step_count += 1
 
-            if event['type']in [MessageType.TOOL_RESULT.value, MessageType.TOOL_CALL.value]:
-                full_response += event['content'] + "\n"
+            if event['type']in [MessageType.AI_THINKING.value, MessageType.TOOL_RESULT.value, MessageType.TOOL_CALL.value]:
+                # full_response += event['content'] + "\n"
+                step_count += 1
         
         time_elapsed = time.time() - start_time
         return full_response.strip(), step_count, time_elapsed
