@@ -184,5 +184,5 @@ class RateLimiter:
 
 
 # Global instances for different endpoints
-rate_limiter = RateLimiter(daily_limit=10, endpoint_name="agent_chat")
-query_rate_limiter = RateLimiter(daily_limit=10, endpoint_name="query_database")
+rate_limiter = RateLimiter(daily_limit=20, endpoint_name="agent_chat")
+query_rate_limiter = RateLimiter(daily_limit=100, endpoint_name="query_database")
