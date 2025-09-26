@@ -26,7 +26,7 @@ echo "🧪 Step 4: Testing the deployment... 🧪"
 curl -X POST https://agent-api-782047842008.us-west1.run.app/agent_chat \
     -H "Content-Type: application/json" \
     -d '{
-      "question": "Tell me a joke. Please include 'ANSWERED' in your resp",
+      "question": "Tell me a joke.",
       "thread_id": "abc123",
       "stream": true
     }'
