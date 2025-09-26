@@ -49,44 +49,63 @@ class DatasetDownloader:
     
     def _producer_consumer_download(self, dataset_id: str, dataset_name: str, 
                                   max_batches: int, total_rows: int) -> Dict:
-        """Producer-consumer pattern for memory-efficient parallel downloads."""
+        """True producer-consumer pattern with bounded buffer."""
         MAX_ROWS = 75000
         BATCH_SIZE = 5000
-        
-        # Track completed batches for ordered processing (bounded memory usage)
-        completed_batches = {}  # batch_num -> batch_data for ordering
+        MAX_IN_FLIGHT = 3  # Maximum batches to download ahead
         
         total_processed = 0
         all_columns = set()
         storage_success = True
         hit_max_limit = False
         
+        # Small buffer for completed but unprocessed batches
+        completed_batches = {}  # batch_num -> batch_data
+        
         start_time = time.time()
         
-        # Producer: Submit all download tasks in parallel
         with ThreadPoolExecutor(max_workers=4) as executor:
-            # Submit all batch download tasks
-            future_to_batch = {
-                executor.submit(download_single_batch, dataset_id, i, BATCH_SIZE, self.verbose): i 
-                for i in range(max_batches)
-            }
-            
-            # Consumer: Process batches in order as they complete
+            # Track active download futures
+            active_futures = {}  # future -> batch_num
+            next_batch_to_download = 0
             next_batch_to_process = 0
             
-            for future in as_completed(future_to_batch):
-                batch_num = future_to_batch[future]
-                batch_data = future.result()
+            # Initially submit only MAX_IN_FLIGHT downloads
+            for i in range(min(MAX_IN_FLIGHT, max_batches)):
+                future = executor.submit(download_single_batch, dataset_id, i, BATCH_SIZE, self.verbose)
+                active_futures[future] = i
+                next_batch_to_download = i + 1
+            
+            # Process downloads as they complete
+            while active_futures or completed_batches:
+                # Wait for at least one download to complete
+                if active_futures:
+                    done_futures = []
+                    for future in as_completed(active_futures):
+                        batch_num = active_futures[future]
+                        batch_data = future.result()
+                        
+                        # Store completed batch
+                        completed_batches[batch_num] = batch_data
+                        done_futures.append(future)
+                        
+                        # Only wait for one completion per iteration
+                        break
+                    
+                    # Remove completed futures
+                    for future in done_futures:
+                        del active_futures[future]
                 
-                # Store completed batch
-                completed_batches[batch_num] = batch_data
-                
-                # Process all consecutive batches we can (maintain order)
+                # Process consecutive batches that are ready
                 while next_batch_to_process in completed_batches:
                     batch_to_process = completed_batches.pop(next_batch_to_process)
                     
                     # Stop if we get empty batch (end of data)
                     if not batch_to_process:
+                        # Cancel remaining downloads
+                        for future in active_futures:
+                            future.cancel()
+                        active_futures.clear()
                         break
                     
                     # Process and write this batch
@@ -95,8 +114,8 @@ class DatasetDownloader:
                         all_columns.update(columns)
                         
                         # Trim batch if it would exceed 75K limit
-                        if total_processed + len(processed_data) > 75000:
-                            excess = (total_processed + len(processed_data)) - 75000
+                        if total_processed + len(processed_data) > MAX_ROWS:
+                            excess = (total_processed + len(processed_data)) - MAX_ROWS
                             processed_data = processed_data[:-excess]
                             hit_max_limit = True
                         
@@ -108,28 +127,50 @@ class DatasetDownloader:
                         
                         if not success:
                             storage_success = False
+                            # Cancel remaining downloads
+                            for future in active_futures:
+                                future.cancel()
+                            active_futures.clear()
                             break
                         
                         total_processed += len(processed_data)
                         
-                        # Stop if we've reached the limit
-                        if total_processed >= 75000:
+                        # Check if we've reached the limit
+                        if total_processed >= MAX_ROWS:
                             hit_max_limit = True
+                            # Cancel remaining downloads
+                            for future in active_futures:
+                                future.cancel()
+                            active_futures.clear()
                             break
                             
                     except Exception as e:
                         log(f"❌ Failed to process batch {next_batch_to_process}: {e}", self.verbose)
                         storage_success = False
+                        # Cancel remaining downloads
+                        for future in active_futures:
+                            future.cancel()
+                        active_futures.clear()
                         break
                     
                     next_batch_to_process += 1
+                    
+                    # Submit next download to maintain MAX_IN_FLIGHT
+                    if (next_batch_to_download < max_batches and 
+                        len(active_futures) + len(completed_batches) < MAX_IN_FLIGHT and
+                        total_processed < MAX_ROWS):
+                        future = executor.submit(download_single_batch, dataset_id, 
+                                                next_batch_to_download, BATCH_SIZE, self.verbose)
+                        active_futures[future] = next_batch_to_download
+                        next_batch_to_download += 1
                 
-                # Break out of outer loop if we had an error or hit limit
-                if not storage_success or hit_max_limit:
-                    break
+                # If we can't process anything and buffer is full, wait before downloading more
+                if (next_batch_to_process not in completed_batches and 
+                    len(completed_batches) >= MAX_IN_FLIGHT):
+                    log(f"📊 Waiting for batch {next_batch_to_process} to be ready...", self.verbose)
         
         # Check if we hit the limit based on total rows
-        if total_rows and total_rows > 75000:
+        if total_rows and total_rows > MAX_ROWS:
             hit_max_limit = True
         
         elapsed = time.time() - start_time
