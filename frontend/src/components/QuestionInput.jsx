@@ -1,8 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 
-const QuestionInput = ({ onSubmit, disabled }) => {
+const QuestionInput = ({ onSubmit, disabled, selectedQuestion, setSelectedQuestion }) => {
   const [question, setQuestion] = useState('');
   const textareaRef = useRef(null);
+
+  useEffect(() => {
+    if (selectedQuestion) {
+      setQuestion(selectedQuestion);
+      setSelectedQuestion('');
+    }
+  }, [selectedQuestion, setSelectedQuestion]);
 
   useEffect(() => {
     if (textareaRef.current) {

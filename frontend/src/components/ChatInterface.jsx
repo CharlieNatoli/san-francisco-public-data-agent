@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { renderMessage } from '../utils/messageRenderer.jsx';
 import QuestionInput from './QuestionInput';
 import SFLoadingAnimation from './LoadingAnimation';
@@ -8,6 +8,7 @@ import './ChatInterface.css';
 
 const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
   const conversationEndRef = useRef(null);
+  const [selectedQuestion, setSelectedQuestion] = useState('');
 
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -37,9 +38,27 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
               </a>
               , the city's open data portal.
             </p>
-            <p className="welcome-hint">
-              Ask a question about San Francisco public data to get started
-            </p>
+            <div className="sample-questions">
+              <p className="sample-questions-title">Sample Questions</p>
+              <button 
+                className="sample-question-btn"
+                onClick={() => setSelectedQuestion('Show me trends in the number of building permits issued in San Francisco over the past 20 years')}
+              >
+                Show me trends in the number of building permits issued in San Francisco over the past 20 years
+              </button>
+              <button 
+                className="sample-question-btn"
+                onClick={() => setSelectedQuestion('What are the most common 311 service requests in the city?')}
+              >
+                What are the most common 311 service requests in the city?
+              </button>
+              <button 
+                className="sample-question-btn"
+                onClick={() => setSelectedQuestion('What were the highly visited SF parks last year?')}
+              >
+                What were the highly visited SF parks last year?
+              </button>
+            </div>
           </div>
         )}
         
@@ -65,6 +84,8 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
       <QuestionInput 
         onSubmit={onQuestionSubmit}
         disabled={isLoading}
+        selectedQuestion={selectedQuestion}
+        setSelectedQuestion={setSelectedQuestion}
       />
     </div>
   );

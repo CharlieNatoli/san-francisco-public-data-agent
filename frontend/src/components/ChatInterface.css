@@ -34,3 +34,39 @@
   color: #999;
   margin-top: 40px;
 }
+
+.sample-questions {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 40px;
+  text-align: left;
+  max-width: 500px;
+}
+
+.sample-questions-title {
+  font-size: 14px;
+  color: #999;
+  margin: 0 0 8px 0;
+  font-weight: 500;
+}
+
+.sample-question-btn {
+  padding: 12px 0;
+  background-color: transparent;
+  border: none;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  text-align: left;
+}
+
+.sample-question-btn:hover {
+  color: #1976d2;
+}
+
+.sample-question-btn:active {
+  transform: scale(0.98);
+}
