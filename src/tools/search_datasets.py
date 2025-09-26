@@ -6,22 +6,16 @@ from typing import Any, Dict, List
 
 from src.utils.sf_datasets_list import list_datasets_from_api_catalog
 from src.secrets import secrets_manager
+from src.prompts import RANKING_PROMPT
 
+ 
 
 class DatasetSearcher:
     def __init__(self):
         self.model = init_chat_model(
             "openai:gpt-4o",
             api_key=secrets_manager.get_secret("OPENAI_API_KEY")
-        )
-        self._instruction = (
-            "You are re-ranking SF Open Data datasets for a user query. "
-            "Carefully read the query and the 10 candidate datasets. "
-            "Return ONLY the 1 to 3 most relevant datasets. Prefer a single dataset if only one truly fits. "
-            "Exercise strong editorial judgment: if a dataset seems only tangential, do not include it. "
-            "Output JSON with the shape {\"datasets\": [{\"id\": string, \"landingPage\": string, \"title\": string}, ...]} with 1-3 items. "
-            "No explanations."
-        )
+        ) 
 
     def search(self, topic: str) -> str:
         datasets_list = self._get_datasets_list(topic)
@@ -59,7 +53,7 @@ class DatasetSearcher:
 
         try:
             response = self.model.invoke([
-                SystemMessage(content=self._instruction),
+                SystemMessage(content=RANKING_PROMPT),
                 HumanMessage(content=prompt),
                 AIMessage(content="{")
             ])
@@ -92,7 +86,7 @@ def search_datasets(topic: str) -> str:
         topic: Topic to look for. Tool will search for datasets that are relevant to the topic. 1-2 sentences.
         
     Returns:
-        A string response from GPT-4o containing 1-3 datasets (prefer 1) with only id, landingPage, and title. The string may include markdown fences like ```json, which is acceptable.
+        A string response from GPT-4o containing 1-5 datasets with only id, landingPage, and title. The string may include markdown fences like ```json, which is acceptable.
     """ 
     searcher = DatasetSearcher()
     return searcher.search(topic)

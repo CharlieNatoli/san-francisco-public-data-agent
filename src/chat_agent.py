@@ -2,8 +2,7 @@
 LangGraph Chat Agent with Tool Calling and Streaming Support
 """
 from typing import TypedDict, Annotated, List, Dict, Literal
-from typing_extensions import TypedDict
-from langchain_core.messages import BaseMessage, AIMessage, SystemMessage, ToolMessage
+from langchain_core.messages import BaseMessage, AIMessage, SystemMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -15,6 +14,7 @@ from src.tools.dowload_dataset import download_dataset
 from src.tools.query_database import query_session_database
 from src.secrets import secrets_manager
 from src.utils.logger import log
+from src.prompts import AGENT_PROMPT, SUMMARY_PROMPT
 
 from dotenv import load_dotenv 
 import os
@@ -34,56 +34,7 @@ MAX_STEPS = 30
 # This persists across all requests within the same server session
 # It maintains conversation state for different thread_ids
 SHARED_MEMORY_SAVER = MemorySaver()
-
- # Create summarization prompt
-SUMMARY_PROMPT = """
-Create a comprehensive final answer to the user's question. Format this as an executive summary using Markdown.
-
-RESPONSE TYPE GUIDANCE:
-- For simple questions or greetings: Respond naturally without excessive formatting
-- For data analysis questions: Use the structured format below
-- For unclear requests: Ask for clarification in a friendly, conversational way
-
-STRUCTURE YOUR RESPONSE (for data analysis):
-1. Lead with key findings in ### Key Findings section
-2. Present supporting data/evidence 
-3. Include limitations or caveats if applicable
-4. Ask for clarification if needed
-
-MARKDOWN FORMATTING GUIDELINES:
-- Use ### for section headers (Key Findings, Data Analysis, Limitations, etc.)
-- Use **bold** for important numbers, percentages, and key terms
-- Use tables for structured data comparisons (3+ data points):
-    | Column 1 | Column 2 | Column 3 |
-    |----------|----------|----------|
-    | Data     | Data     | Data     |
-- Use - bullet points for lists of insights, findings, or recommendations  
-- Use 1. numbered lists for sequential steps or ranked results
-- Use *italics* for dataset names, column names, and technical terms
-- Use regular paragraphs for explanatory text and context
-
-DATA PRESENTATION:
-- Always reference specific *dataset names* and *table names* used
-- Highlight key statistics with **bold numbers**
-- For comparisons, use tables when showing 3+ data points, lists for 2-3 insights
-- Include record counts (e.g., "Based on **1,247** records from *sf_crime_data*")
-
-HANDLING INCOMPLETE RESULTS:
-- If partial data: State what was found and what's missing
-- If queries failed: Explain why and suggest alternatives  
-- If data quality issues: Note limitations in ### Data Limitations section
-- If unclear request: Ask specific clarifying questions using bullet points
-
-ASKING FOR CLARIFICATION:
-When you need more information, be specific:
-- "To provide a more targeted analysis, could you clarify:"
-- Use bullet points to list specific questions
-- Offer concrete examples of what additional analysis is possible
-- Reference the available datasets and suggest related questions
-
-JUST GIVE YOUR RESPONSE TO THE USER:
-"""
-
+ 
 class AgentState(TypedDict):
     """The state maintained throughout the agent's execution"""
     messages: Annotated[List[BaseMessage], add_messages]
@@ -127,24 +78,9 @@ def agent_node(state: AgentState, config: RunnableConfig) -> Dict:
             "step_count": step_count
         }
     
-    # Single unified prompt for all situations
-    agent_prompt = """You are an intermediate step in a larger AI agent that reflects to where we are in the process of answering a user's question or request, decides if we are done or not, and if not, suggests tool calls to get the information we need.
+    # Single unified prompt for all situations 
 
-In the reasoning section, do the following:
-- Remind yourself of the ultimate goal of the user's question or request.
-- Describe what we've learned so far via tool calls and reasoning.
-- Describe if we are able to answer the question or request based on the information we have. 
-- If more information is needed, explain what you'll do next and call the appropriate tool. 
-- If we are unable to answer the question even with more tool calls, or if we need more information, explain what you'll do next and call the appropriate tool.
-
-Then, in the next step section, say "TOOLS" if more tools are needed, or "RETURN" if we are done, where being done can mean we answered the question, are unable to answer, or need more clarification from the user. 
-
-IMPOTANT: YOU MUST ALWAYS USE THE FOLLOWING FORMATTING:
-- If you have resolved the user's question or request, format it as "REASONING: <reasoning> \nNEXT STEP: RETURN",
-- If you have not resolved the user's question or request, format it as "REASONING: <reasoning> \nNEXT STEP: TOOLS"
-"""
-
-    messages_with_guidance = [SystemMessage(content=agent_prompt)] +  messages + [AIMessage(content="REASONING:")]
+    messages_with_guidance = [SystemMessage(content=AGENT_PROMPT)] +  messages + [AIMessage(content="REASONING:")]
 
     model_with_tools = create_model_with_tools()
     response = model_with_tools.invoke(messages_with_guidance, config)
@@ -205,11 +141,6 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     Final node that creates a comprehensive summary of the results.
     """
     messages = state["messages"]
-
-    log(f"📝 Summary messages length: {len(messages)}", True)
-    log(f"📝 Summary messages: {messages}", True)
-    
-    
 
     summary_messages =  messages + [SystemMessage(content=SUMMARY_PROMPT)] 
     model = create_model_without_tools()

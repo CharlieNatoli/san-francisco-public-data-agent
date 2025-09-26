@@ -22,8 +22,6 @@ class TrackingDatabaseManager:
         self.enabled = self.environment == 'production'
         self.secrets_manager = SecretsManager()
 
-        log(f"🛤 TrackingDatabaseManager initialized. Enabled: {self.enabled} (env: {self.environment})", True)
-        
         if self.enabled:
             self.project_id = self.secrets_manager.project_id
             
@@ -39,9 +37,7 @@ class TrackingDatabaseManager:
                 except Exception as e:
                     log(f"🛤❌ Failed to initialize Firestore connection: {e}", True)
                     self.enabled = False
-        
-        log(f"🛤 TrackingDatabaseManager initialized. Enabled: {self.enabled} (env: {self.environment})", True)
-    
+      
     def is_enabled(self) -> bool:
         """Check if tracking is enabled."""
         return self.enabled
@@ -82,7 +78,6 @@ class TrackingDatabaseManager:
             }
             
             conversation_ref.set(conversation_data)
-            log(f"🛤 Started new conversation: {thread_id}", False)
                 
         except Exception as e:
             log(f"🛤❌ Failed to start conversation: {e}", True)
@@ -138,8 +133,6 @@ class TrackingDatabaseManager:
             
             transaction = self.db.transaction()
             update_conversation_stats(transaction, conversation_ref)
-            
-            log(f"🛤 Logged message: {message_type} for conversation {thread_id}", False)
                 
         except Exception as e:
             log(f"🛤❌ Failed to log message: {e}", True)
@@ -206,6 +199,3 @@ class TrackingDatabaseManager:
             log(f"🛤❌ Failed to get recent conversations: {e}", True)
             return []
     
-    def close(self):
-        """Close database connections (no-op for Firestore)."""
-        pass
