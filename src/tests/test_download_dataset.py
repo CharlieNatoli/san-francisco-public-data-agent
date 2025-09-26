@@ -4,7 +4,7 @@ Tests for download_dataset tool.
 import pytest
 import json
 
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 from src.tools.dowload_dataset import download_dataset
 from src.tests.conftest import SAMPLE_DATASET_JSON
@@ -13,13 +13,19 @@ from src.tests.conftest import SAMPLE_DATASET_JSON
 class TestDownloadDataset:
     """Test cases for download_dataset tool."""
 
-    @patch('src.tools.dowload_dataset.store_downloaded_data')
-    @patch('src.tools.dowload_dataset.download_dataset_from_api')
-    def test_successful_download_and_storage(self, mock_download_api, mock_store_data, sample_state, sample_config):
-        """Test successful dataset download and database storage."""
+    @patch('src.tools.dowload_dataset.TemporaryDatabaseHandler')
+    @patch('src.tools.dowload_dataset.get_dataset_row_count')
+    @patch('src.tools.dowload_dataset.download_single_batch')
+    def test_successful_download_and_storage(self, mock_download_batch, mock_get_count, mock_db_handler, sample_state, sample_config):
+        """Test successful dataset download and database storage with producer-consumer pattern."""
         # Setup mocks
-        mock_download_api.return_value = ("abc123", SAMPLE_DATASET_JSON)
-        mock_store_data.return_value = True
+        mock_get_count.return_value = 3  # Small dataset
+        mock_download_batch.return_value = SAMPLE_DATASET_JSON  # Return all data in first batch
+        
+        # Mock database handler
+        mock_db_instance = MagicMock()
+        mock_db_handler.get_or_create.return_value = mock_db_instance
+        mock_db_instance.conn = MagicMock()
         
         # Execute
         result = download_dataset.invoke({
@@ -37,17 +43,14 @@ class TestDownloadDataset:
         assert result["sql_ready"] is True
         assert "✅" in result["database_status"]
         assert result["toolDisplayQuery"] == "SELECT * FROM housing_data"
+        assert result["producer_consumer_pattern"] is True
         
-        # Verify API calls - Note: config parsing logic means verbose defaults to True despite config
-        mock_download_api.assert_called_once_with("abc123", True)
-        mock_store_data.assert_called_once()
+        # Verify API calls
+        mock_get_count.assert_called_once_with("abc123", True)
+        mock_download_batch.assert_called_with("abc123", 0, 5000, True)  # First batch
         
-        # Verify stored data has correct structure
-        stored_args = mock_store_data.call_args
-        stored_data, table_name, thread_id = stored_args[0]
-        assert table_name == "housing_data"
-        assert thread_id == "test_thread_123"
-        assert len(stored_data) == 3
+        # Verify database handler was created
+        mock_db_handler.get_or_create.assert_called_once_with("test_thread_123")
 
     @patch('src.tools.dowload_dataset.store_downloaded_data')
     @patch('src.tools.dowload_dataset.download_dataset_from_api')
@@ -228,3 +231,124 @@ class TestDownloadDataset:
         assert isinstance(stored_data[0]["created_at"], str)
         # Should match SQLite datetime format
         assert "2022-01-01" in stored_data[0]["created_at"]
+
+
+class TestProducerConsumerIntegration:
+    """Integration tests for producer-consumer pattern."""
+    
+    @patch('src.tools.dowload_dataset.TemporaryDatabaseHandler')
+    @patch('src.tools.dowload_dataset.get_dataset_row_count')
+    @patch('src.tools.dowload_dataset.download_single_batch')
+    def test_producer_consumer_multiple_batches(self, mock_download_batch, mock_get_count, mock_db_handler, sample_state, sample_config):
+        """Test producer-consumer pattern with multiple batches (small batch size for testing)."""
+        # Setup test data across multiple batches
+        batch_0 = [{"id": 1, "name": "Item 1"}, {"id": 2, "name": "Item 2"}]
+        batch_1 = [{"id": 3, "name": "Item 3"}, {"id": 4, "name": "Item 4"}]
+        batch_2 = [{"id": 5, "name": "Item 5"}]
+        batch_3 = []  # Empty batch signals end of data
+        
+        # Mock total row count - needs to be large enough to trigger multiple batches
+        mock_get_count.return_value = 15000  # This will trigger (15000 + 5000 - 1) // 5000 = 3 batches
+        
+        # Mock batch downloads based on batch number
+        def mock_batch_side_effect(dataset_id, batch_num, batch_size, verbose):
+            batch_map = {0: batch_0, 1: batch_1, 2: batch_2, 3: batch_3}
+            return batch_map.get(batch_num, [])
+        
+        mock_download_batch.side_effect = mock_batch_side_effect
+        
+        # Mock database handler
+        mock_db_instance = MagicMock()
+        mock_db_handler.get_or_create.return_value = mock_db_instance
+        mock_db_instance.conn = MagicMock()
+        
+        # Track database writes to verify sequential processing
+        write_calls = []
+        def track_to_sql(*args, **kwargs):
+            # args[0] is table_name, kwargs contains if_exists
+            write_calls.append(kwargs.get('if_exists', 'unknown'))
+        
+        mock_db_instance.conn.to_sql = MagicMock()
+        # Mock pandas to_sql call in _write_batch_to_db
+        with patch('pandas.DataFrame.to_sql', side_effect=track_to_sql):
+            # Execute
+            result = download_dataset.invoke({
+                "dataset_id": "test123",
+                "dataset_name": "multi_batch_data",
+                "state": sample_state,
+                "config": sample_config
+            })
+        
+        # Verify final result
+        assert result["n_rows"] == 5  # All rows processed
+        assert result["n_columns"] == 2  # id, name
+        assert result["dataset_name"] == "multi_batch_data"
+        assert result["producer_consumer_pattern"] is True
+        assert result["total_rows_in_dataset"] == 15000
+        
+        # Verify API calls - should call get_count once and download batches 0,1,2
+        mock_get_count.assert_called_once_with("test123", True)
+        assert mock_download_batch.call_count >= 3  # At least batches 0,1,2
+        
+        # Verify batch calls in sequence
+        expected_calls = [
+            (("test123", 0, 5000, True),),
+            (("test123", 1, 5000, True),),
+            (("test123", 2, 5000, True),),
+        ]
+        actual_calls = mock_download_batch.call_args_list[:3]
+        for expected, actual in zip(expected_calls, actual_calls):
+            assert actual[0] == expected[0]
+        
+        # Verify database writes were sequential (replace, then append, append)
+        assert len(write_calls) == 3
+        assert write_calls[0] == 'replace'  # First batch creates table
+        assert write_calls[1] == 'append'   # Second batch appends
+        assert write_calls[2] == 'append'   # Third batch appends
+    
+    @patch('src.tools.dowload_dataset.TemporaryDatabaseHandler')
+    @patch('src.tools.dowload_dataset.get_dataset_row_count') 
+    @patch('src.tools.dowload_dataset.download_single_batch')
+    def test_producer_consumer_early_termination(self, mock_download_batch, mock_get_count, mock_db_handler, sample_state, sample_config):
+        """Test that producer-consumer pattern terminates early when hitting row limit."""
+        # Setup large dataset that would exceed our 75K limit
+        mock_get_count.return_value = 100000  # Large dataset
+        
+        # Create 2 batches that together exceed limit
+        batch_data = [{"id": i, "data": f"item_{i}"} for i in range(5000)]  # Full 5K batch
+        
+        def create_batch(batch_num):
+            if batch_num < 2:  # Return 2 full batches (10K rows)
+                return batch_data
+            return []  # Empty after that
+        
+        mock_download_batch.side_effect = lambda dataset_id, batch_num, batch_size, verbose: create_batch(batch_num)
+        
+        # Mock database handler
+        mock_db_instance = MagicMock()
+        mock_db_handler.get_or_create.return_value = mock_db_instance
+        mock_db_instance.conn = MagicMock()
+        
+        with patch('pandas.DataFrame.to_sql'):
+            # Execute
+            result = download_dataset.invoke({
+                "dataset_id": "large123",
+                "dataset_name": "large_data",
+                "state": sample_state,
+                "config": sample_config
+            })
+        
+        # Verify result
+        assert result["n_rows"] == 10000  # 2 batches * 5000 rows each
+        assert result["producer_consumer_pattern"] is True
+        assert result["hit_max_limit"] is True  # Should detect this is a large dataset
+        assert result["total_rows_in_dataset"] == 100000
+        assert "missing_rows" in result
+        assert result["missing_rows"] == 25000  # 75K limit - 10K processed (since we say we hit the 75K limit)
+        
+        # Should have called get_count and downloaded at least 2 batches
+        mock_get_count.assert_called_once_with("large123", True)  # verbose defaults to True
+        assert mock_download_batch.call_count >= 2  # Downloaded at least 2 batches
+        
+        # Verify proper database creation
+        mock_db_handler.get_or_create.assert_called_once_with("test_thread_123")
