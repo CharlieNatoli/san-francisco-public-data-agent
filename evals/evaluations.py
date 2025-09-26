@@ -297,7 +297,7 @@ async def run_evaluations(
     timestamp = datetime.now().isoformat()
     
     # Setup results directory
-    results_dir = Path("evals/evaluations_results") / run_id
+    results_dir = Path("evals/eval_results") / run_id
     results_dir.mkdir(parents=True, exist_ok=True)
     
     # Load scenarios

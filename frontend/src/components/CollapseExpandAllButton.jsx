@@ -31,9 +31,9 @@ const CollapseExpandAllButton = ({ messages }) => {
     <button
       className="collapse-expand-all-button"
       onClick={handleToggle}
-      title={isExpanded ? "Collapse all sections" : "Expand all sections"}
+      title={isExpanded ? "Collapse AI Work" : "Expand AI Work"}
     >
-      {isExpanded ? 'Collapse All Sections' : 'Expand All Sections'}
+      {isExpanded ? 'Collapse AI Work' : 'Expand AI Work'}
     </button>
   );
 };
