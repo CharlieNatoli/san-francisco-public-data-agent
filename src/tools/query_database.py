@@ -194,6 +194,9 @@ def query_session_database(query: str, state: Annotated[Dict[str, Any], Injected
     - No FULL OUTER JOIN: Use UNION of LEFT and RIGHT joins
     - Limited concurrent writes (single writer at a time)
 
+    Table Names:
+    - table names must be in quotes for SQL lite. 
+
     VIEWS FOR COMPLEX ANALYSIS:
     Creating views is encouraged for multi-step analysis:
     - Simplify complex queries: CREATE VIEW summary AS SELECT ...
