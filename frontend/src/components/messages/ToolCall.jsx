@@ -8,16 +8,47 @@ import GenericToolCall from '../tools/GenericToolCall';
 const ToolCall = ({ content, toolName }) => {
   
   const getTitle = () => {
-    switch (toolName?.toLowerCase()) {
-      case 'download_dataset':
-        return 'Downloading Dataset';
-      case 'search_datasets':
-        return 'Searching Datasets';
-      case 'query_session_database':
-        return 'Querying Database';
-      default:
-        return toolName ? `${toolName}` : 'Tool Call';
-    }
+    const baseTitle = (() => {
+      switch (toolName?.toLowerCase()) {
+        case 'download_dataset':
+          return 'Download Dataset';
+        case 'search_datasets':
+          return 'Search Datasets';
+        case 'query_session_database':
+          return 'Query Database';
+        default:
+          return toolName ? `${toolName}` : 'Tool Call';
+      }
+    })();
+
+    // Extract preview from content
+    const getPreview = () => {
+      try {
+        switch (toolName?.toLowerCase()) {
+          case 'search_datasets':
+            const topicMatch = content.match(/Arguments:\s*{\s*"topic":\s*"([^"]+)"/);
+            if (topicMatch) return ` - Topic: ${topicMatch[1]}`;
+            break;
+          case 'download_dataset':
+            const datasetMatch = content.match(/Arguments:\s*{\s*"([^"]+)":\s*"([^"]+)"/);
+            if (datasetMatch) return ` - ${datasetMatch[2]}`;
+            break;
+          case 'query_session_database':
+            const queryMatch = content.match(/Arguments:\s*{\s*"query":\s*"([^"]+)"/);
+            if (queryMatch) {
+              const query = queryMatch[1].replace(/\\n/g, ' ').replace(/\\"/g, '"');
+              const preview = query.length > 60 ? query.substring(0, 60) + '...' : query;
+              return ` - ${preview}`;
+            }
+            break;
+        }
+        return '';
+      } catch (error) {
+        return '';
+      }
+    };
+
+    return baseTitle + getPreview();
   };
 
   const renderToolComponent = () => {

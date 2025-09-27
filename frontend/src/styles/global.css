@@ -124,24 +124,21 @@ body {
 
 .human-message {
   background-color: #f8fafc;
-  align-self: flex-end;
-  max-width: 65%;
+  max-width: 100%;
   font-size: var(--font-size-base);
   border: 1px solid #e2e8f0;
   color: #334155;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .ai-summary {
   background-color: var(--background-color);
   border: 1px solid var(--border-color);
-  border-left: 4px solid var(--secondary-color);
   color: var(--primary-color);
   font-size: var(--font-size-base);
   padding: var(--spacing-md);
   border-radius: var(--border-radius);
   margin: 0;
-  max-width: 85%;
+  max-width: 100%;
 }
 
 
@@ -277,9 +274,8 @@ body {
 /* AI Thinking Message Styles */
 .ai-thinking-container {
   margin: 0; /* Let conversation-container gap handle spacing */
-  max-width: 85%;
+  max-width: 100%;
   border: 1px solid var(--border-color);
-  border-left: 4px solid var(--thinking-color);
   border-radius: var(--border-radius);
   background-color: var(--background-color);
 }
@@ -290,6 +286,9 @@ body {
   cursor: pointer;
   padding: var(--spacing-md);
   transition: color 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ai-thinking-collapsed:hover {
@@ -725,18 +724,10 @@ body {
 /* Collapsible Tool Wrapper Styles */
 .collapsible-tool-wrapper {
   margin: 0; /* Let conversation-container gap handle spacing */
-  max-width: 85%;
+  max-width: 100%;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   background-color: var(--background-color);
-}
-
-.collapsible-tool-wrapper--call {
-  border-left: 4px solid var(--tool-call-color);
-}
-
-.collapsible-tool-wrapper--result {
-  border-left: 4px solid var(--tool-result-color);
 }
 
 /* Override message-element spacing for collapsible wrappers */
@@ -754,6 +745,9 @@ body {
   cursor: pointer;
   padding: var(--spacing-md);
   transition: color 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .collapsible-tool-collapsed:hover {
