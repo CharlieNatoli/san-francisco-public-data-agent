@@ -23,34 +23,16 @@ const SearchDatasetCall = ({ content, toolName }) => {
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      padding: '12px 16px',
-      margin: '8px 0',
-      backgroundColor: '#f8f9fa',
-      border: '1px solid #e9ecef',
-      borderRadius: '8px',
-      gap: '12px'
-    }}>
-      {/* Magnifying glass icon */}
-      <div style={{
-        fontSize: '18px',
-        color: '#6c757d',
-        flexShrink: 0
-      }}>
+    <div className="tool-call-content">
+      <div className="tool-call-icon">
         🔍
       </div>
       
-      <div style={{
-        flex: 1,
-        fontSize: '14px',
-        color: '#495057'
-      }}>
-        <div style={{ fontWeight: '500', marginBottom: '4px' }}>
+      <div className="tool-call-text">
+        <div className="tool-call-title">
           Searching datasets
         </div>
-        <div style={{ color: '#6c757d' }}>
+        <div className="tool-call-details">
           Topic: {topic}
         </div>
       </div>

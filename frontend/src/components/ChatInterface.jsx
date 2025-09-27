@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { renderMessage } from '../utils/messageRenderer.jsx';
 import QuestionInput from './QuestionInput';
 import SFLoadingAnimation from './LoadingAnimation';
-import CollapseExpandAllButton from './CollapseExpandAllButton';
+import ChatHeader from './ChatHeader';
 import RateLimitError from './shared/RateLimitError';
 import './ChatInterface.css';
 
@@ -15,9 +15,10 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
   }, [messages]);
 
   return (
-    <div className="container">
-      <CollapseExpandAllButton messages={messages} />
-      <div className="conversation-container">
+    <>
+      {messages.length > 0 && <ChatHeader messages={messages} />}
+      <div className={`container ${messages.length > 0 ? 'container--with-header' : ''}`}>
+        <div className="conversation-container">
         {messages.length === 0 && !isLoading && (
           <div className="welcome-container">
             <h1 className="welcome-title">
@@ -54,9 +55,9 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
               </button>
               <button 
                 className="sample-question-btn"
-                onClick={() => setSelectedQuestion('What were the highly visited SF parks last year?')}
+                onClick={() => setSelectedQuestion('What are the most highly visited parks in SF?')}
               >
-                What were the highly visited SF parks last year?
+                What are the most highly visited parks in SF?
               </button>
             </div>
           </div>
@@ -87,7 +88,8 @@ const ChatInterface = ({ messages, isLoading, error, onQuestionSubmit }) => {
         selectedQuestion={selectedQuestion}
         setSelectedQuestion={setSelectedQuestion}
       />
-    </div>
+      </div>
+    </>
   );
 };
 

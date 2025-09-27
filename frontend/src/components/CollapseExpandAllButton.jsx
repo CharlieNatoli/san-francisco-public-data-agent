@@ -33,6 +33,9 @@ const CollapseExpandAllButton = ({ messages }) => {
       onClick={handleToggle}
       title={isExpanded ? "Collapse AI Work" : "Expand AI Work"}
     >
+      <span style={{ marginRight: '4px' }}>
+        {isExpanded ? '▼' : '▶'}
+      </span>
       {isExpanded ? 'Collapse AI Work' : 'Expand AI Work'}
     </button>
   );

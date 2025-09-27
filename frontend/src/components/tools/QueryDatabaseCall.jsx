@@ -35,39 +35,17 @@ const QueryDatabaseCall = ({ content, toolName }) => {
   }
 
   return (
-    <div className="message-element tool-result">
-      <div style={{ 
-        fontWeight: 'bold', 
-        marginBottom: '12px', 
-        color: '#666',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px'
-      }}>
+    <div>
+      <div className="sql-query-header">
         <span>🔍</span>
-        Querying Database
+        SQL QUERY
       </div>
       
-      <div style={{
-        backgroundColor: '#f8f8f8',
-        border: '1px solid #e1e4e8',
-        borderRadius: '8px',
-        padding: '16px',
-        fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
-        fontSize: '11px',
-        lineHeight: '1.5',
-        overflow: 'auto'
-      }}>
+      <div className="sql-query-container">
         <pre style={{ margin: 0 }}>
           <code 
             ref={codeRef} 
-            className="language-sql"
-            style={{
-              background: 'transparent',
-              padding: 0,
-              fontSize: 'inherit',
-              fontFamily: 'inherit'
-            }}
+            className="language-sql sql-query-code"
           >
             {sqlQuery}
           </code>
