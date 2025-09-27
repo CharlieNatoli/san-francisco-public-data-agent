@@ -34,6 +34,25 @@ const CollapsibleToolWrapper = ({
   const prefix = type === 'call' ? 'Tool call' : 'Tool result';
   const wrapperClass = `collapsible-tool-wrapper collapsible-tool-wrapper--${type}`;
 
+  // Extract just the base title without preview details for expanded view
+  const getBaseTitle = () => {
+    if (type === 'call') {
+      if (title.includes('Search Datasets')) return 'Search Datasets';
+      if (title.includes('Download Dataset')) return 'Download Dataset';
+      if (title.includes('Query Database')) return 'Query Database';
+      return 'Tool Call';
+    } else {
+      if (title.includes('Found') && title.includes('dataset')) return 'Search Results';
+      if (title.includes('Query Results')) return 'Query Results';
+      if (title.includes('rows)')) {
+        // Extract dataset name before row count
+        const match = title.match(/^([^(]+)/);
+        return match ? match[1].trim() : 'Download Results';
+      }
+      return 'Tool Result';
+    }
+  };
+
   return (
     <div className={wrapperClass}>
       {!isExpanded ? (
@@ -55,7 +74,7 @@ const CollapsibleToolWrapper = ({
               onClick={handleToggle}
             >
               <span className="collapsible-tool-prefix">{prefix}:</span>
-              <span className="collapsible-tool-title">{title}</span>
+              <span className="collapsible-tool-title">{getBaseTitle()}</span>
             </span>
           </div>
           <div className="collapsible-tool-content">

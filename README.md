@@ -2,6 +2,8 @@
 
 A full-stack application for analyzing San Francisco public data using an AI agent.
 
+To see the tool live, go to: https://agent-frontend-782047842008.us-west1.run.app/
+
 ## Project Structure
 
 ```

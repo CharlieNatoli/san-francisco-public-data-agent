@@ -1,7 +1,7 @@
 import React from 'react';
 
 const SFLoadingAnimation = () => {
-  const emojis = ['🌁', '🦭',  '🦜',  '🚋'];
+  const emojis = ['🌁', '🚋', '📊', '📈'];
   
   // Custom wave animation keyframes
   const waveAnimation = (delay) => ({
