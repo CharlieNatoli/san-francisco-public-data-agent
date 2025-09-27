@@ -16,7 +16,7 @@ const QueryDatabaseCall = ({ content, toolName }) => {
   let sqlQuery = content;
   try {
     // Try to extract SQL from the arguments
-    const match = content.match(/Arguments:\s*{\s*"query":\s*"([^"]+)"/);
+    const match = content.match(/Arguments:\s*{\s*"query":\s*"((?:[^"\\]|\\.)*)"/);
     if (match) {
       sqlQuery = match[1].replace(/\\n/g, '\n').replace(/\\"/g, '"');
     } else {

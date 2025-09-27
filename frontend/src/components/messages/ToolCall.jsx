@@ -34,10 +34,10 @@ const ToolCall = ({ content, toolName }) => {
             if (datasetMatch) return ` - ${datasetMatch[2]}`;
             break;
           case 'query_session_database':
-            const queryMatch = content.match(/Arguments:\s*{\s*"query":\s*"([^"]+)"/);
+            const queryMatch = content.match(/Arguments:\s*{\s*"query":\s*"((?:[^"\\]|\\.)*)"/);
             if (queryMatch) {
               const query = queryMatch[1].replace(/\\n/g, ' ').replace(/\\"/g, '"');
-              const preview = query.length > 60 ? query.substring(0, 60) + '...' : query;
+              const preview = query.length > 400 ? query.substring(0, 400) + '...' : query;
               return ` - ${preview}`;
             }
             break;
