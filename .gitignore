@@ -17,6 +17,7 @@ notebooks/benchmarking_results/*
 databases/*
 
 evals/eval_results/*
+evals/databases/*
 
 # Keep the directories with .gitkeep
 !notebooks/data/.gitkeep

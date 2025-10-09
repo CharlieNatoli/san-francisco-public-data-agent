@@ -21,7 +21,7 @@ async def main():
     try:
         # Run benchmarks with test scenarios
         result = await run_evaluations(
-            scenarios_file="test_scenarios.json",
+            scenarios_file="evals/test_scenarios.json",
             description="Test run - verifying benchmarking system works",
             verbose=False
         )

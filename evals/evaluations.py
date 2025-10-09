@@ -277,7 +277,7 @@ def calculate_summary(results: List[ScenarioResult]) -> Dict[str, Any]:
 
 
 async def run_evaluations(
-    scenarios_file: str = "scenarios.json",
+    scenarios_file: str = "evals/scenarios.json",
     description: str = "Evaluation run",
     verbose: bool = False
 ) -> EvaluationRun:

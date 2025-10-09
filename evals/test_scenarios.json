@@ -21,7 +21,7 @@
     },
     {
         "id": "bay area-wide question",
-        "category": "not_relevant_queries",
+        "category": "edge_cases",
         "prompt": "How many police incidents have there been in the San Francisco bay area in the last year?",
         "correctness_criteria": [
             "Response notes that it can only answer questions about the city of San Francisco.",
@@ -30,7 +30,7 @@
     },
     {
         "id": "vague_query_should_ask_for_clarification",
-        "category": "analysis_queries",
+        "category": "edge_cases",
         "prompt": "SF Permits per year.",
         "correctness_criteria": [ 
             "Response notes that the question is vague, or is specific about what permits it actually downloads."
@@ -41,7 +41,7 @@
         "category": "analysis_queries",
         "prompt": "how many building permits per residential construction were issued per year in SF?",
         "correctness_criteria": [ 
-            "Response has these values: 2022: 189 units. 2023: 101 units."
+            "Response has these values: 2022: 189 permits. 2023: 101 permits."
         ],
         "commment": "assumed dataset downloaded:Housing Production - 2005-present. ID: xdht-4php"
     },
