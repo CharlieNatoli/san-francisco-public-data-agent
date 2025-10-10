@@ -47,7 +47,7 @@ class AgentState(TypedDict):
 def create_model_with_tools():
     """Create the language model with bound tools""" 
     model = init_chat_model(
-        "claude-sonnet-4-20250514",
+        "claude-sonnet-4-5-20250929",
         api_key=secrets_manager.get_secret("ANTHROPIC_API_KEY")
         )
  
@@ -56,7 +56,7 @@ def create_model_with_tools():
 def create_model_without_tools():
     """Create the language model without tools"""
     model = init_chat_model(
-        "claude-sonnet-4-20250514",
+        "claude-sonnet-4-5-20250929",
         api_key=secrets_manager.get_secret("ANTHROPIC_API_KEY")
     )
     return model.bind()

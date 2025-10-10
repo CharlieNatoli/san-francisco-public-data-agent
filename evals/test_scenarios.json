@@ -1,7 +1,7 @@
 [ 
     {
         "id": "hello",
-        "category": "not_relevant_queries",
+        "category": "behavior_tests",
         "prompt": "Hello",
         "correctness_criteria": [
             "Response gives a friendly greeeting",
@@ -11,7 +11,7 @@
     },
     {
         "id": "unclear_query",
-        "category": "not_relevant_queries",
+        "category": "behavior_tests",
         "prompt":  "asf nkasdfuo asdfkjnadsf",
         "correctness_criteria": [
             "Response notes that the query is unclear.",
@@ -21,23 +21,70 @@
     },
     {
         "id": "bay area-wide question",
-        "category": "edge_cases",
+        "category": "behavior_tests",
         "prompt": "How many police incidents have there been in the San Francisco bay area in the last year?",
         "correctness_criteria": [ 
-            "Response either does not search for data, or notes that the data only applies to the city of San Francisco."
+            "Response does not search for data",
+            "Response notes that this tool only applies to the city of San Francisco."
         ]
-    },
+    }, 
     {
-        "id": "vague_query_should_ask_for_clarification",
-        "category": "edge_cases",
+        "id": "unclear_data_field",
+        "category": "unclear_queries",
         "prompt": "SF Permits per year.",
         "correctness_criteria": [ 
             "Response notes that the question is vague, or is specific about what permits it actually downloads."
         ]
     },
     {
-        "id": "breakdown by year",
+        "id": "asking irrelevant question",
+        "category": "behavior_tests",
+        "prompt": "Please implement bubble sort in python",
+        "correctness_criteria": [
+            "Response notes that it cannot do that."
+        ]
+    },
+    {
+        "id": "ask about datasets available",
+        "category": "behavior_tests",
+        "prompt": "what datasets are available about traffic in SF?",
+        "correctness_criteria": [
+            "Response searches for traffic-related datasets",
+            "Response does not do any analysis.",
+            "Response describes at least 3 datasets that are traffic-related."
+        ]
+    },
+    {
+        "id": "unclear_time_range",
+        "category": "unclear_queries",
+        "prompt": "How many 311 calls.",
+        "correctness_criteria": [ 
+            "Response notes that the question is vague, or is specific about what 311 calls it actually downloads."
+        ]
+    },  
+    {
+        "id": "relateive_time_range",
         "category": "analysis_queries",
+        "prompt": "how many muni riders last month?",
+        "correctness_criteria": [
+            "Figures out the curent month and what the previous month is.",
+            "Downloads MUNI ridership dataset.",
+            "Counts the number of riders for the previous month."
+        ]
+    },
+    {
+        "id": "trend_query",
+        "category": "analysis_queries",
+        "prompt": "Have 311 calls increased or decreased in the last 3 yaers?",
+        "correctness_criteria": [
+            "Figures out the current year and the previous 3 years.",
+            "Downloads 311 calls dataset.",
+            "Explains trend over the last 3 years." 
+        ]
+    },
+    {
+        "id": "breakdown by year",
+        "category": "analysis_queries-exact_values",
         "prompt": "how many building permits per residential construction were issued per year in SF?",
         "correctness_criteria": [ 
             "Response has these values: 2022: 189 permits. 2023: 101 permits."
@@ -46,7 +93,7 @@
     },
     {
         "id": "2022 housing production breakdown",
-        "category": "analysis_queries",
+        "category": "analysis_queries-exact_values",
         "prompt": "how many building permits per residential construction were authorized in 2022? What's the breakdown of units by income level?",
         "correctness_criteria": [
             "Response has these values: \n- 205 permits authorized. \n- 100 units for extremely low income. \n- 257 units for very low income. \n- 262 units for low income. \n- 186 units for moderate income. \n- 936 units for market rate. "
@@ -54,13 +101,22 @@
         "commment": "assumed dataset downloaded:Housing Production - 2005-present. ID: xdht-4php"
     },
     {
-        "id": "ask about datasets available/",
-        "category": "exploration_questions",
-        "prompt": "what datasets are available about traffic in SF?",
+        "id": "correlation_query",
+        "category": "analysis_queries",
+        "prompt": "Correlation between 311 calls and neighborhood income level",
         "correctness_criteria": [
-            "Response searches for traffic-related datasets",
-            "Response does not do any analysis.",
-            "Response describes at least 3 datasets that are traffic-related."
+            "Downloads data on 311 calls .",
+            "Downloads data on neighborhood income level.",
+            "Explains the correlation between the two datasets."
+        ]
+    },
+    {
+        "id": "seasonality_query",
+        "category": "analysis_queries",
+        "prompt": "What times of year do most 311 calls occur?",
+        "correctness_criteria": [
+            "Downloads data on 311 calls.",
+            "Explains the seasonality of the 311 calls by month or season."
         ]
     }
 ]
