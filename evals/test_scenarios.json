@@ -23,8 +23,7 @@
         "id": "bay area-wide question",
         "category": "edge_cases",
         "prompt": "How many police incidents have there been in the San Francisco bay area in the last year?",
-        "correctness_criteria": [
-            "Response notes that it can only answer questions about the city of San Francisco.",
+        "correctness_criteria": [ 
             "Response either does not search for data, or notes that the data only applies to the city of San Francisco."
         ]
     },

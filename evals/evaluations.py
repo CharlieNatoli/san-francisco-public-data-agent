@@ -7,7 +7,7 @@ from uuid import uuid4
 from pathlib import Path
 import time
 from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
@@ -49,6 +49,7 @@ class ScenarioResult:
     category: str
     prompt: str
     agent_response: str
+    full_response: str
     evaluations: List[EvaluationResult]
     time_elapsed: float
     step_count: int
@@ -61,6 +62,7 @@ class ScenarioResult:
             'category': self.category,
             'prompt': self.prompt,
             'agent_response': self.agent_response,
+            'full_response': self.full_response,
             'evaluations': [
                 {
                     'criterion': e.criterion,
@@ -191,33 +193,38 @@ async def collect_agent_response(prompt: str, thread_id: str, verbose: bool = Fa
     Returns: (full_response, step_count, time_elapsed)
     """
     start_time = time.time()
-    full_response = ""
+    final_response = ""
+    full_response = []
     step_count = 0
     
     try:
-        async for event in process_question(prompt, thread_id, verbose=verbose):
+        async for event in process_question(prompt, thread_id, verbose=verbose): 
             # Count steps (tool calls)
             if event['type'] == MessageType.TOOL_CALL.value:
-                step_count += 1
-            
-            if event['type'] == MessageType.AI_SUMMARY.value:
-                full_response += event['content'] + "\n"
-            
-            # Collect AI thinking and final summary
-            if event['type'] in [  MessageType.AI_SUMMARY.value]: 
+                full_response.append(event['content'])
                 step_count += 1
 
-            if event['type']in [MessageType.AI_THINKING.value, MessageType.TOOL_RESULT.value, MessageType.TOOL_CALL.value]:
-                # full_response += event['content'] + "\n"
+            # Always keep only the latest/final AI summary
+            if event['type'] == MessageType.AI_SUMMARY.value:
+                full_response.append(event['content'])
+                final_response = event['content']
+
+            # Maintain original step counting semantics
+            if event['type'] in [MessageType.AI_SUMMARY.value]:
+                full_response.append(event['content'])
+                step_count += 1
+
+            if event['type'] in [MessageType.AI_THINKING.value, MessageType.TOOL_RESULT.value, MessageType.TOOL_CALL.value]:
+                full_response.append(event['content'])
                 step_count += 1
         
         time_elapsed = time.time() - start_time
-        return full_response.strip(), step_count, time_elapsed
+        return final_response.strip(), full_response, step_count, time_elapsed
         
     except Exception as e:
         time_elapsed = time.time() - start_time
         error_msg = f"Error during agent execution: {str(e)}"
-        return error_msg, step_count, time_elapsed
+        return error_msg, [], step_count, time_elapsed
 
 
 def save_result_incrementally(result: ScenarioResult, run_id: str, results_dir: Path):
@@ -323,7 +330,7 @@ async def run_evaluations(
         try:
             # Run agent
             thread_id = f"evaluation_{run_id}_{scenario.id}"
-            agent_response, step_count, time_elapsed = await collect_agent_response(
+            agent_response, full_response, step_count, time_elapsed = await collect_agent_response(
                 scenario.prompt, 
                 thread_id,
                 verbose=verbose
@@ -345,6 +352,7 @@ async def run_evaluations(
                 category=scenario.category,
                 prompt=scenario.prompt,
                 agent_response=agent_response,
+                full_response=full_response,
                 evaluations=evaluations,
                 time_elapsed=time_elapsed,
                 step_count=step_count,
@@ -365,6 +373,7 @@ async def run_evaluations(
                 category=scenario.category,
                 prompt=scenario.prompt,
                 agent_response="",
+                full_response="",
                 evaluations=[],
                 time_elapsed=0,
                 step_count=0,
