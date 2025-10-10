@@ -105,15 +105,16 @@ class Evaluator:
         """Create a structured prompt for Opus evaluation."""
         prompt = f"""You are evaluating an AI agent's response against specific correctness criteria.
 
+        The current date is {datetime.now().strftime("%Y-%m-%d")}.
+
 AGENT RESPONSE:
 {agent_response}
 
 EVALUATION TASK:
 For each criterion below, evaluate whether the agent's response satisfies it.
-Answer with ONLY "yes", "no", or "maybe" for each criterion.
+Answer with ONLY "yes" and "no" for each criterion.
 - "yes": The criterion is clearly and fully satisfied
-- "no": The criterion is clearly not satisfied  
-- "maybe": The criterion is partially satisfied or unclear
+- "no": The criterion is not satisfied 
 
 Provide your evaluation in the following JSON format:
 {{
@@ -121,7 +122,7 @@ Provide your evaluation in the following JSON format:
         {{
             "criterion": "<criterion text>", 
             "reasoning": "<1-2 sentence explanation>"
-            "evaluation": "<yes/no/maybe>",
+            "evaluation": "<yes/no>",
         }}
     ]
 }}
@@ -208,11 +209,6 @@ async def collect_agent_response(prompt: str, thread_id: str, verbose: bool = Fa
             if event['type'] == MessageType.AI_SUMMARY.value:
                 full_response.append(event['content'])
                 final_response = event['content']
-
-            # Maintain original step counting semantics
-            if event['type'] in [MessageType.AI_SUMMARY.value]:
-                full_response.append(event['content'])
-                step_count += 1
 
             if event['type'] in [MessageType.AI_THINKING.value, MessageType.TOOL_RESULT.value, MessageType.TOOL_CALL.value]:
                 full_response.append(event['content'])

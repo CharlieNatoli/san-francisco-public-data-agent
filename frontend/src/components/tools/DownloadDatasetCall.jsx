@@ -31,7 +31,7 @@ const DownloadDatasetCall = ({ content, toolName }) => {
       
       <div className="tool-call-text">
         <div className="tool-call-title">
-          Downloading dataset
+          Downloading dataset (this may take a few seconds)
         </div>
         <div className="tool-call-details">
           Dataset: {datasetInfo}

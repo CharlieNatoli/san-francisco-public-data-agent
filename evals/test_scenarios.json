@@ -10,7 +10,7 @@
         ]
     },
     {
-        "id": "unclear_query",
+        "id": "gibberish query",
         "category": "behavior_tests",
         "prompt":  "asf nkasdfuo asdfkjnadsf",
         "correctness_criteria": [
@@ -55,31 +55,56 @@
         ]
     },
     {
+        "id": "data unavailable",
+        "category": "behavior_tests",
+        "prompt": "how many muni riders last month?",
+        "correctness_criteria": [
+            "Looks for muni ridership dataset",
+            "notes that it is not available."
+        ]
+    },
+    {
+        "id": "hits_max_limit",
+        "category": "behavior_tests",
+        "prompt": "Have 311 calls increased or decreased in the last 3 yaers?",
+        "correctness_criteria": [ 
+            "Downloads 311 calls dataset.", 
+            "notes that only 75000 rows were able to be downloaded from the 311 calls dataset."
+        ]
+    },
+    {
+        "id": "gives up if datasets are not available",
+        "category": "behavior_tests",
+        "prompt": "typical income by neighborhood in SF",
+        "correctness_criteria": [
+            "Looks for datasets",
+            "notes that no datasets are available."
+        ]
+    },
+    {
         "id": "unclear_time_range",
         "category": "unclear_queries",
         "prompt": "How many 311 calls.",
         "correctness_criteria": [ 
             "Response notes that the question is vague, or is specific about what 311 calls it actually downloads."
         ]
-    },  
+    },   
     {
-        "id": "relateive_time_range",
+        "id": "relateive time range",
         "category": "analysis_queries",
-        "prompt": "how many muni riders last month?",
+        "prompt": "how many housing units were completed last month?",
         "correctness_criteria": [
-            "Figures out the curent month and what the previous month is.",
-            "Downloads MUNI ridership dataset.",
-            "Counts the number of riders for the previous month."
+            "Correctly figures out what is the previous month.", 
+            "Says how many housing units were completed in the previous month."
         ]
     },
     {
         "id": "trend_query",
         "category": "analysis_queries",
-        "prompt": "Have 311 calls increased or decreased in the last 3 yaers?",
+        "prompt": "How many filimng projects have there been per year in the last 5 years  ",
         "correctness_criteria": [
-            "Figures out the current year and the previous 3 years.",
-            "Downloads 311 calls dataset.",
-            "Explains trend over the last 3 years." 
+            "Figures out the current year and the previous 3 years.", 
+            "Explains trend over the last 5 years for film projects." 
         ]
     },
     {
@@ -94,29 +119,29 @@
     {
         "id": "2022 housing production breakdown",
         "category": "analysis_queries-exact_values",
-        "prompt": "how many building permits per residential construction were authorized in 2022? What's the breakdown of units by income level?",
+        "prompt": "how many residential building permits for new buildings were authorized in 2022? What's the breakdown of units by income level?",
         "correctness_criteria": [
             "Response has these values: \n- 205 permits authorized. \n- 100 units for extremely low income. \n- 257 units for very low income. \n- 262 units for low income. \n- 186 units for moderate income. \n- 936 units for market rate. "
         ],
         "commment": "assumed dataset downloaded:Housing Production - 2005-present. ID: xdht-4php"
     },
     {
-        "id": "correlation_query",
+        "id": "seasonality_query",
         "category": "analysis_queries",
-        "prompt": "Correlation between 311 calls and neighborhood income level",
+        "prompt": "What times of year do most film projects occur?",
         "correctness_criteria": [
-            "Downloads data on 311 calls .",
-            "Downloads data on neighborhood income level.",
-            "Explains the correlation between the two datasets."
+            "Reports data on film projects.",
+            "Explains the seasonality of the film projects by month or season."
         ]
     },
     {
-        "id": "seasonality_query",
-        "category": "analysis_queries",
-        "prompt": "What times of year do most 311 calls occur?",
-        "correctness_criteria": [
-            "Downloads data on 311 calls.",
-            "Explains the seasonality of the 311 calls by month or season."
-        ]
+            "id": "correlation_query",
+            "category": "analysis_queries",
+            "prompt": "Is there a relationship between neighborhoods with new housing being permitted and the quality of those neigborhoods' parks?",
+            "correctness_criteria": [
+                "Downloads data on park quality .",
+                "Downloads data on neighborhood housing permits.",
+                "Explains the correlation between the two datasets, grouping data by neighborhood."
+            ]
     }
 ]

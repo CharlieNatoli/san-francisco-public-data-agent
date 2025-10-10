@@ -34,9 +34,11 @@ async def main():
         
         # Show all test results
         if result.results:
-            print(f"\nDETAILED TEST RESULTS:")
+            print(f"\FAILED TEST RESULTS:")
             print("=" * 50)
             for i, test_result in enumerate(result.results, 1):
+                if test_result.passed:
+                    continue
                 print(f"\n[{i}/{len(result.results)}] Scenario: {test_result.scenario_id}")
                 print(f"  Category: {test_result.category}")
                 print(f"  Passed: {'✓ YES' if test_result.passed else '✗ NO'}")

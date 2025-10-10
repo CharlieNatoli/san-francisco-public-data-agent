@@ -83,10 +83,12 @@ def search_datasets(topic: str) -> str:
     Search for datasets from the City of San Francisco Open Data Portal.
     
     Args:
-        topic: Topic to look for. Tool will search for datasets that are relevant to the topic. 1-2 sentences.
+        topic: Topic to look for. Please be specific about whata data you you want, what its being used for,
+            if there are specific columns or data that you need, or any other acceptance criteria.
+            1-2 sentences.
         
     Returns:
-        A string response from GPT-4o containing 1-5 datasets with only id, landingPage, and title. The string may include markdown fences like ```json, which is acceptable.
+        A string response from GPT-4o containing 1-5 datasets with only id, landingPage, and title.  
     """ 
     searcher = DatasetSearcher()
     return searcher.search(topic)
