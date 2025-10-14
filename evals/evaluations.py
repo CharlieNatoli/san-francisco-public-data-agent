@@ -39,7 +39,7 @@ class Scenario:
 @dataclass 
 class EvaluationResult:
     criterion: str
-    evaluation: str  # "yes", "no", or "maybe"
+    evaluation: str  # "yes", or "no",
     reasoning: str
 
 
@@ -181,7 +181,7 @@ CRITERIA TO EVALUATE:
             return [
                 EvaluationResult(
                     criterion=criterion,
-                    evaluation="maybe", 
+                    evaluation="Evaluation error", 
                     reasoning=f"Evaluation error: {str(e)}"
                 )
                 for criterion in criteria

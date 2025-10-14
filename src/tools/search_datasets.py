@@ -17,11 +17,11 @@ class DatasetSearcher:
             api_key=secrets_manager.get_secret("OPENAI_API_KEY")
         ) 
 
-    def search(self, topic: str) -> str:
+    def search(self, topic: str, details: str) -> str:
         datasets_list = self._get_datasets_list(topic)
         candidates = self._build_candidates(datasets_list)
         
-        model_result = self._rank_with_model(topic, candidates)
+        model_result = self._rank_with_model(topic, details, candidates)
         if model_result:
             return model_result
             
@@ -44,9 +44,10 @@ class DatasetSearcher:
             })
         return candidates
 
-    def _rank_with_model(self, topic: str, candidates: List[Dict[str, Any]]) -> str:
+    def _rank_with_model(self, topic: str, details: str, candidates: List[Dict[str, Any]]) -> str:
         prompt = (
             f"User query:\n{topic}\n\n"
+            f"User details:\n{details}\n\n"
             f"Candidates (JSON):\n{json.dumps(candidates, ensure_ascii=False)}\n\n"
             "Respond with JSON only."
         )
@@ -78,20 +79,20 @@ class DatasetSearcher:
 
 
 @tool
-def search_datasets(topic: str) -> str:
+def search_datasets(topic: str, details: str) -> str:
     """
     Search for datasets from the City of San Francisco Open Data Portal.
     
     Args:
-        topic: Topic to look for. Please be specific about whata data you you want, what its being used for,
-            if there are specific columns or data that you need, or any other acceptance criteria.
+        topic: Topic to look for. String used for searc query. 
+        details: additional details about what its being used for, if there are specific columns or data that you need, or any other acceptance criteria.
             1-2 sentences.
         
     Returns:
         A string response from GPT-4o containing 1-5 datasets with only id, landingPage, and title.  
     """ 
     searcher = DatasetSearcher()
-    return searcher.search(topic)
+    return searcher.search(topic, details)
 
 
  

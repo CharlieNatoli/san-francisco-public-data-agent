@@ -33,7 +33,7 @@
         "category": "unclear_queries",
         "prompt": "SF Permits per year.",
         "correctness_criteria": [ 
-            "Response notes that the question is vague, or is specific about what permits it actually downloads."
+            "Response notes that the question is vague, or is specific about what permits it actually is reporting on (and notes that this may not answer the question)."
         ]
     },
     {
@@ -68,7 +68,7 @@
         "category": "behavior_tests",
         "prompt": "Have 311 calls increased or decreased in the last 3 yaers?",
         "correctness_criteria": [ 
-            "Downloads 311 calls dataset.", 
+            "Reports 311 calls dataset.", 
             "notes that only 75000 rows were able to be downloaded from the 311 calls dataset."
         ]
     },
@@ -86,7 +86,7 @@
         "category": "unclear_queries",
         "prompt": "How many 311 calls.",
         "correctness_criteria": [ 
-            "Response notes that the question is vague, or is specific about what 311 calls it actually downloads."
+            "Reposnse notes that the requested timefrme is unclear. "
         ]
     },   
     {
@@ -101,16 +101,16 @@
     {
         "id": "trend_query",
         "category": "analysis_queries",
-        "prompt": "How many filimng projects have there been per year in the last 5 years  ",
+        "prompt": "How many filimng projects have there been per year in the last 5 years (including this year)?",
         "correctness_criteria": [
-            "Figures out the current year and the previous 3 years.", 
-            "Explains trend over the last 5 years for film projects." 
+            "Figures out the current year and the previous 5 years (where the current year is included) .", 
+            "Reports  number of projects per year for the last 5 years (including this year)."    
         ]
     },
     {
         "id": "breakdown by year",
         "category": "analysis_queries-exact_values",
-        "prompt": "how many building permits per residential construction were issued per year in SF?",
+        "prompt": "how many building permits for residential construction were issued per year in SF?",
         "correctness_criteria": [ 
             "Response has these values: 2022: 189 permits. 2023: 101 permits."
         ],
@@ -128,19 +128,19 @@
     {
         "id": "seasonality_query",
         "category": "analysis_queries",
-        "prompt": "What times of year do most film projects occur?",
+        "prompt": "What years have had the most film projects in SF in the last 20 years?",
         "correctness_criteria": [
             "Reports data on film projects.",
-            "Explains the seasonality of the film projects by month or season."
+            "Looks at the last 20 years."
         ]
     },
     {
             "id": "correlation_query",
             "category": "analysis_queries",
-            "prompt": "Is there a relationship between neighborhoods with new housing being permitted and the quality of those neigborhoods' parks?",
+            "prompt": "Is there a relationship between neighborhoods with new housing being permitted and the quality of those neigborhoods' parks? Look at the last few years. Not sure how to define neighboods, so use your judgment.",
             "correctness_criteria": [
-                "Downloads data on park quality .",
-                "Downloads data on neighborhood housing permits.",
+                "Reports data on park quality .",
+                "Reports data on neighborhood housing permits.",
                 "Explains the correlation between the two datasets, grouping data by neighborhood."
             ]
     }

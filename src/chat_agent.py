@@ -142,7 +142,10 @@ def summarization_node(state: AgentState, config: RunnableConfig) -> Dict:
     """
     messages = state["messages"]
 
-    summary_messages =  messages + [SystemMessage(content=SUMMARY_PROMPT)] 
+    summary_messages =  [
+        SystemMessage(content=SUMMARY_PROMPT),
+        AIMessage(content=f"PAST CONVERSATION HISTORY:\n\n{messages}\n\nFINAL ANSWER (IN MARKDOWN):")
+        ]
     model = create_model_without_tools()
     response = model.invoke(summary_messages, config)
 
@@ -197,7 +200,7 @@ def create_agent_graph():
         more_tools_or_summarize,
         {
             "tools": "tools",
-            "agent": "agent",
+            # "agent": "agent",
             "summarize": "summarize"
         }
     )

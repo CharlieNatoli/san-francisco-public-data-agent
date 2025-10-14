@@ -168,7 +168,7 @@ Exercise editorial judgment:
 
 Output JSON with this structure:
 {{
-  "chain_of_thought": string (1-3 sentences),
+  "chain_of_thought": string (1-2 sentences),
   "datasets": [
     {{
       "id": string,
@@ -176,11 +176,10 @@ Output JSON with this structure:
       "landingPage": string,
       "relevance_score": number (0-1),
       "why_relevant": string (1-2 sentences),
-      "key_details": string (important columns, date ranges, update frequency),
-      "considerations": string (any limitations or special notes)
+      "key_details": string (important columns, date ranges, update frequency), Optional. 
+      "considerations": string (any limitations or special notes), Optional. 
     }}
-  ],
-  "query_interpretation": string (brief note on how you understood the query)
+  ], 
 }}
 
 Focus on actionable information that helps the agent decide:
